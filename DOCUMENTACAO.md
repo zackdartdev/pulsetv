@@ -7,7 +7,7 @@ O **PulseTV v3.0.0** é um ecossistema completo de streaming multiplataforma (An
 - **Web App Direto:** https://zackdartdev.github.io/pulsetv/app/index.html
 - **Repositório & Releases:** https://github.com/zackdartdev/pulsetv/releases/tag/v3.0.0
 - **Novo Código de Acesso Exclusivo:** `PLS9K4` (o código anterior `HJUZJ4` foi revogado)
-- **Chave Pix de Apoio (Nubank):** `(21) 97088-6158` (`+5521970886158`, QR Code BCB EMVCo ISO escaneável)
+- **Pix de apoio:** chave aleatória no [QR Code do site](https://zackdartdev.github.io/pulsetv/#apoio).
 
 ---
 

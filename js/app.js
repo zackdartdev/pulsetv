@@ -198,14 +198,15 @@
     btn.addEventListener("click", async () => {
       const pix = btn.dataset.pix || "";
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(pix);
-        }
-      } catch (_) {}
+        await navigator.clipboard.writeText(pix);
+      } catch (_) {
+        showToast("Não foi possível copiar. Abra o QR Code no app do seu banco.");
+        return;
+      }
       const prev = btn.textContent;
       btn.textContent = "Copiado ✓";
       setTimeout(() => { btn.textContent = prev; }, 2200);
-      showToast(btn.dataset.toast || "Chave Pix Nubank copiada!");
+      showToast(btn.dataset.toast || "Chave Pix copiada.");
     });
   });
 
