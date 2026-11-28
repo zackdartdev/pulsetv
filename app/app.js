@@ -981,17 +981,6 @@
       })
     ]);
 
-    results.push({
-      server: "PulseTV Direct",
-      label: "Stream Direto Reserva HD",
-      url: item.stream || SEED.sampleStreams[0],
-      fileIdx: -1,
-      isPt: true,
-      isDirect: true,
-      seeders: 999,
-      baseScore: 10
-    });
-
     return orderCandidatesForPreference(results, preferPt);
   }
 
@@ -1003,12 +992,11 @@
     const modal = document.getElementById("webPlayerModal");
     const vid = document.getElementById("webVideo");
     document.getElementById("webPlayerTitle").textContent = payload.title || "PulseTV Cinema";
-    let playSrc = payload.url || SEED.sampleStreams[0];
-    if (playSrc.startsWith("magnet:?")) {
-      playSrc = SEED.sampleStreams[0];
-      toast("No navegador, exibindo prévia HD (use o APK Android/Tablet/TV para reprodução 4K completa).");
+    if (!/^https?:\/\//i.test(payload.url || "")) {
+      toast("Esta fonte requer o app Android.");
+      return;
     }
-    vid.src = playSrc;
+    vid.src = payload.url;
     modal.hidden = false;
     vid.play().catch(() => {});
   }
@@ -1036,9 +1024,13 @@
         minMotionDelay
       ]);
       const topCandidates = ranked.slice(0, 8);
-      const winner = topCandidates[0];
+      const winner = hasNative ? topCandidates[0] : ranked.find((candidate) => candidate.isDirect);
+      if (!winner) {
+        toast(ranked.length ? "Esta fonte requer o app Android." : "Nenhuma fonte disponível para este título.");
+        return;
+      }
       const playbackId = item.type === "series" ? `${item.id}_s${season ?? 1}e${episode || 1}` : item.id;
-      const prog = state.progress[playbackId] || (item.type === "movie" ? state.progress[item.id] : null);
+      const prog = state.progress[playbackId];
 
       probe.hidden = true;
       launchPlayback({
@@ -1054,6 +1046,8 @@
         candidates: JSON.stringify(topCandidates)
       });
     } catch (_) {
+      toast("Não foi possível iniciar a reprodução.");
+    } finally {
       probe.hidden = true;
     }
   }
