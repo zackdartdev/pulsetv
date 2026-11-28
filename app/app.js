@@ -11,6 +11,8 @@
   const Native = window.PulseNative || window.AshNative || null;
   const hasNative = Boolean(Native);
   const SEED = window.PULSE_SEED;
+  const curatedSynopses = new Map([...SEED.movies, ...SEED.series, ...SEED.animes]
+    .filter((item) => item.desc).map((item) => [item.id, item.desc]));
 
   /* ---------- SHA-256 Puro Síncrono ---------- */
   function sha256Hex(ascii) {
@@ -727,11 +729,9 @@
         subKind: forceSubKind || (isAnim ? "desenho" : undefined),
         name: m.name || "Título",
         ptTitle: m.name || "Título",
-        year: String(m.releaseInfo || m.year || "2024").slice(0, 4),
-        rating: m.imdbRating || "8.0",
-        quality: idx % 2 === 0 ? "4K HDR" : "1080p",
-        audio: "Dublado PT-BR + Dual",
-        platform: forceSubKind === "anime" ? "AnimesFHD · PT-BR" : SEED.platforms[idx % 8],
+        year: String(m.releaseInfo || m.year || "").slice(0, 4),
+        rating: m.imdbRating || "",
+        platform: "Cinemeta",
         kids: isAnim,
         genres: genres,
         poster: toSmallPoster(m.poster, m.id),
@@ -1090,9 +1090,9 @@
         <div class="cinema-hero-content">
           <div class="hero-badges">
             <span class="badge-red">${escapeHtml(item.platform || "PulseTV")}</span>
-            <span class="badge-glass">${escapeHtml(item.quality || "4K HDR")}</span>
-            <span class="badge-glass">${escapeHtml(item.audio || "Dublado PT-BR")}</span>
-            <span class="badge-glass">★ ${escapeHtml(item.rating || "8.5")}</span>
+            ${item.quality ? `<span class="badge-glass">${escapeHtml(item.quality)}</span>` : ""}
+            ${item.audio ? `<span class="badge-glass">${escapeHtml(item.audio)}</span>` : ""}
+            ${item.rating ? `<span class="badge-glass">★ ${escapeHtml(item.rating)}</span>` : ""}
           </div>
           <h1 class="cinema-hero-title">${escapeHtml(item.ptTitle || item.name)}</h1>
           <p class="cinema-hero-desc">${escapeHtml(item.desc || "Produção disponível com áudio Dublado PT-BR em 1º lugar e qualidade 1080p/4K.")}</p>
@@ -1133,7 +1133,7 @@
                 </div>
                 <div class="wide-card-info">
                   <span class="wide-card-title">${escapeHtml(it.ptTitle || it.name)}</span>
-                  <span class="wide-card-sub">${escapeHtml(it.year || "2024")} · ${escapeHtml(it.quality || "4K")} · PT-BR</span>
+                  <span class="wide-card-sub">${escapeHtml([it.year, it.quality, it.audio].filter(Boolean).join(" · "))}</span>
                 </div>
                 ${showProgress ? `<div class="wide-progress-track"><div class="wide-progress-fill" style="width:${pct}%"></div></div>` : ""}
               </button>
@@ -1159,11 +1159,11 @@
       <button type="button" class="poster-card" data-open-id="${escapeHtml(it.id)}" data-focusable>
         <img src="${it.poster}" alt="${escapeHtml(it.ptTitle || it.name)}" loading="lazy" decoding="async">
         <div class="poster-shade"></div>
-        <span class="poster-top-tag">${escapeHtml(it.quality || "4K")}</span>
+        ${it.quality ? `<span class="poster-top-tag">${escapeHtml(it.quality)}</span>` : ""}
         ${showPtBadge ? '<span class="poster-pt-dot">PT-BR</span>' : ""}
         <div class="poster-caption">
           <span class="poster-name">${escapeHtml(it.ptTitle || it.name)}</span>
-          <span class="poster-sub">${escapeHtml(it.year || "2024")} · ★ ${escapeHtml(it.rating || "8.0")}</span>
+          <span class="poster-sub">${escapeHtml([it.year, it.rating ? "★ " + it.rating : ""].filter(Boolean).join(" · "))}</span>
         </div>
       </button>
     `).join("");
@@ -1545,16 +1545,17 @@
       return;
     }
 
-    const synopsis = cleanSynopsis(meta.description);
+    const curatedSynopsis = cleanSynopsis(curatedSynopses.get(item.id));
+    const synopsis = cleanSynopsis(meta.description) || cleanSynopsis(item.desc);
     const detail = {
       seasons: normalizeEpisodes(item.id, meta.videos),
-      synopsis: synopsis || cleanSynopsis(item.desc),
+      synopsis: curatedSynopsis || synopsis,
       cast: Array.isArray(meta.cast) ? meta.cast.slice(0, 5).join(", ") : item.cast
     };
     state.detailMetadata.set(item.id, detail);
     renderDetailBody(item);
 
-    if (synopsis) {
+    if (synopsis && !curatedSynopsis) {
       const translated = await translateToPtBr(synopsis);
       if (!translated) return;
       detail.synopsis = translated;
@@ -1607,8 +1608,8 @@
         <div>
           <div class="hero-badges">
             <span class="badge-red">${escapeHtml(item.platform || "PulseTV")}</span>
-            <span class="badge-glass">${escapeHtml(item.quality || "4K HDR")}</span>
-            <span class="badge-glass">${escapeHtml(item.audio || "Dublado PT-BR")}</span>
+            ${item.quality ? `<span class="badge-glass">${escapeHtml(item.quality)}</span>` : ""}
+            ${item.audio ? `<span class="badge-glass">${escapeHtml(item.audio)}</span>` : ""}
             ${item.year ? `<span class="badge-glass">${escapeHtml(item.year)}</span>` : ""}
             ${item.rating ? `<span class="badge-glass">★ ${escapeHtml(item.rating)}</span>` : ""}
           </div>

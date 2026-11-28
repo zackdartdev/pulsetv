@@ -39,7 +39,7 @@ O **PulseTV v3.0.0** é um ecossistema completo de streaming multiplataforma (An
   3. **Vidro Claro**: acabamento arquitetônico branco/frost com acentos carmesim `#E50914`.
 - **Perfis estilo Netflix (`Quem está assistindo?`)**: até 6 perfis individuais com avatares ilustrados, gerenciador completo, proteção por PIN de 4 dígitos, listas/progresso isolados e Modo Infantil seguro.
 - **Central PulseTV Completa**: exibe perfil ativo, seletor de temas, atalhos rápidos (`Animes & Kids`, `38 Sagas`, `Minha Lista` e botão minimalista **apenas com o ícone do YouTube**), preferências de áudio/legenda/qualidade, diagnóstico em 1 clique, controle remoto Wi-Fi, configuração Supabase e Logout.
-- **Episódios no app web:** usa a identificação do Cinemeta para unir entradas da mesma temporada e episódio. Temporadas numeradas seguem ordem crescente e a temporada 0 aparece como Especiais. A sinopse principal é traduzida quando o serviço de tradução responde. Cada episódio exibe a descrição e a data recebidas do catálogo, quando disponíveis.
+- **Episódios no app web:** usa a identificação do Cinemeta para unir entradas da mesma temporada e episódio. Temporadas numeradas seguem ordem crescente e a temporada 0 aparece como Especiais. A sinopse editorial em PT-BR tem prioridade quando existe. Nos demais títulos, o app tenta traduzir a descrição principal e exibe o texto do catálogo se a tradução estiver indisponível. Cada episódio exibe a descrição e a data recebidas do catálogo, quando disponíveis.
 - **Adaptação Mobile APK**: barra de navegação inferior fixa de 5 abas, grade responsiva de 3 colunas, alvos de toque `>= 44px` e `0px` de vazamento horizontal validado em celular físico (`RMX5061`) e tablet físico (`Galaxy Tab S10 FE+`).
 
 ---

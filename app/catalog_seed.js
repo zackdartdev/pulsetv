@@ -49,7 +49,7 @@ window.PULSE_SEED = {
       background: "https://images.metahub.space/background/medium/tt5180504/img",
       newEp: "TEMPORADAS COMPLETAS",
       cast: "Henry Cavill, Anya Chalotra, Freya Allan",
-      desc: "Geralt de Rívia, um caçador de monstros mutante solitário, luta para encontrar seu lugar em um continente onde as pessoas costumam ser mais perversas que as feras.",
+      desc: "Geralt de Rívia ganha a vida caçando monstros num continente dividido pela guerra. Quando seu destino se cruza com o da princesa Ciri e o da feiticeira Yennefer, ele precisa decidir a quem proteger em meio à disputa pelo futuro dos reinos.",
       stream: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
     },
     {
@@ -67,7 +67,7 @@ window.PULSE_SEED = {
       background: "https://images.metahub.space/background/medium/tt2442560/img",
       newEp: "6 TEMPORADAS · 4K",
       cast: "Cillian Murphy, Paul Anderson, Tom Hardy",
-      desc: "Na Birmingham de 1919, o ambicioso e calculista Thomas Shelby lidera a temida gangue Peaky Blinders rumo ao topo do submundo britânico.",
+      desc: "De volta da Primeira Guerra Mundial, Thomas Shelby lidera os Peaky Blinders no submundo de Birmingham. Um carregamento de armas desaparece e atrai um inspetor à cidade, colocando em risco o plano de transformar a gangue da família em um império.",
       stream: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"
     },
     {
@@ -85,7 +85,7 @@ window.PULSE_SEED = {
       background: "https://images.metahub.space/background/medium/tt10919420/img",
       newEp: "NOVA TEMPORADA · PT-BR",
       cast: "Lee Jung-jae, Lee Byung-hun, Wi Ha-jun",
-      desc: "Centenas de jogadores endividados aceitam um estranho convite para competir em jogos infantis mortais por um prêmio bilionário.",
+      desc: "O endividado Seong Gi-hun aceita um convite para competir por um prêmio que mudaria sua vida. Os desafios imitam brincadeiras infantis, mas uma derrota pode custar a vida. Para sobreviver, os participantes precisam decidir em quem confiar.",
       stream: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
     },
     {
@@ -103,7 +103,7 @@ window.PULSE_SEED = {
       background: "https://images.metahub.space/background/medium/tt11280740/img",
       newEp: "T2 · FINAL DE TEMPORADA",
       cast: "Adam Scott, Britt Lower, Patricia Arquette",
-      desc: "Funcionários da Lumon Industries passam por um procedimento cirúrgico que separa completamente suas memórias de trabalho de suas vidas pessoais.",
+      desc: "Mark lidera uma equipe na Lumon depois de passar por um procedimento que separa suas lembranças do trabalho das de fora do escritório. A chegada de uma nova colega e o reencontro com um ex-funcionário o levam a questionar o que a empresa esconde de seus próprios empregados.",
       stream: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
     },
     {
@@ -121,7 +121,7 @@ window.PULSE_SEED = {
       background: "https://images.metahub.space/background/medium/tt3581920/img",
       newEp: "T2 · NOVO EPISÓDIO",
       cast: "Pedro Pascal, Bella Ramsey",
-      desc: "Vinte anos após a destruição da civilização moderna, Joel é contratado para tirar Ellie de uma zona de quarentena opressiva em uma jornada implacável.",
+      desc: "Vinte anos após uma infecção devastar a sociedade, Joel recebe a missão de levar a adolescente Ellie para fora de uma zona de quarentena. A travessia pelos Estados Unidos obriga os dois a depender um do outro, enquanto a imunidade de Ellie pode mudar o destino dos sobreviventes.",
       stream: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
     },
     {
