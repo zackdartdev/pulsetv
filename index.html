@@ -48,9 +48,9 @@
       </nav>
 
       <div class="nav-actions">
-        <button type="button" class="code-pill copy-code-btn" data-code="PLS9K4" aria-label="Copiar código de acesso PLS9K4">
+        <button type="button" class="code-pill copy-code-btn" disabled aria-label="Copiar seu código de acesso">
           <span class="code-pill-label">Código</span>
-          <strong class="mono">PLS9K4</strong>
+          <strong class="mono" data-visit-code>…</strong>
           <svg class="icon-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <rect x="7" y="7" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.6"/>
             <path d="M13 5V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -72,7 +72,7 @@
       <a href="#funcoes">Todas as funções v3.0</a>
       <a href="#dispositivos">Aparelhos e Em Breve</a>
       <a href="app/index.html">Abrir PulseTV direto no Navegador</a>
-      <a href="#baixar" class="drawer-cta">Baixar + QR Code + Código PLS9K4</a>
+      <a href="#baixar" class="drawer-cta">Baixar e ver seu código</a>
     </div>
   </header>
 
@@ -111,17 +111,17 @@
             </a>
           </div>
 
-          <!-- Cartão VIP do Código de Entrada Exclusivo -->
+          <!-- Código de acesso da primeira visita -->
           <div class="vip-pass">
             <div class="vip-pass-left">
-              <span class="vip-label">Entre usando o código exclusivo</span>
+              <span class="vip-label">Seu código de acesso</span>
               <div class="vip-code-row">
-                <span class="vip-code mono" id="heroCodeText">PLS9K4</span>
-                <span class="vip-badge">1.000 acessos individuais</span>
+                <span class="vip-code mono" data-visit-code>…</span>
               </div>
-              <p class="vip-note">Autenticação protegida: digite esse código na tela de login ao abrir o PulseTV.</p>
+              <p class="vip-note" id="visitCodeStatus" role="status">Gerando seu código de acesso…</p>
+              <noscript>Ative o JavaScript para emitir seu código.</noscript>
             </div>
-            <button type="button" class="btn btn-glass copy-code-btn" data-code="PLS9K4">
+            <button type="button" class="btn btn-glass copy-code-btn" disabled>
               <svg class="icon-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <rect x="7" y="7" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.6"/>
                 <path d="M13 5V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -185,7 +185,7 @@
           <span>estilo Netflix com PIN &amp; Kids</span>
         </div>
         <div class="metric-item">
-          <strong class="metric-value mono">PLS9K4</strong>
+          <strong class="metric-value mono">3 dispositivos</strong>
           <span>código exclusivo de login</span>
         </div>
       </div>
@@ -369,7 +369,7 @@
               </div>
               <div class="mosaic-meta">
                 <span class="mono mosaic-tag">LOGIN PROTEGIDO</span>
-                <strong>Acesso liberado exclusivamente com o código PLS9K4</strong>
+                <strong>Tela de acesso por código</strong>
               </div>
             </button>
 
@@ -419,7 +419,7 @@
                   <span class="perk-check">✓</span>
                   <div>
                     <strong>Já incluso no seu login</strong>
-                    <span>Entrou com o código <span class="mono">PLS9K4</span>, já está liberado sem custo extra.</span>
+                    <span>Entre com seu código de acesso para usar o aplicativo.</span>
                   </div>
                 </div>
                 <div class="yt-perk">
@@ -477,7 +477,7 @@
                   <span class="step-num mono">1</span>
                   <div>
                     <strong>Abra o PulseTV</strong>
-                    <p>Faça login usando o código exclusivo <strong class="mono">PLS9K4</strong> e escolha seu perfil.</p>
+                    <p>Faça login com seu código de acesso e escolha seu perfil.</p>
                   </div>
                 </li>
                 <li>
@@ -700,12 +700,12 @@
       </div>
     </section>
 
-    <!-- ==================== CENTRAL DE DOWNLOAD + QR CODE + CÓDIGO PLS9K4 ==================== -->
+    <!-- ==================== CENTRAL DE DOWNLOAD, QR CODE E ACESSO ==================== -->
     <section class="section" id="baixar">
       <div class="container">
         <div class="section-head reveal">
           <span class="kicker mono">BAIXE AGORA &amp; COMECE EM SEGUNDOS</span>
-          <h2>Aponte o celular para o QR Code e entre com o código <span class="mono text-gradient">PLS9K4</span>.</h2>
+          <h2>Aponte o celular para o QR Code e entre com seu código.</h2>
           <p class="section-sub">
             Escolha seu aparelho abaixo. No celular Android, basta abrir a câmera e apontar para o QR Code para baixar o APK v3.0.0 na hora.
           </p>
@@ -717,23 +717,23 @@
             <span class="ticket-kicker mono">PASSE DE ACESSO EXCLUSIVO</span>
             <h3>Entre usando este código</h3>
             <p class="ticket-desc">
-              Ao abrir o PulseTV pela primeira vez, a tela de autenticação solicitará o seu código autorizado. Digite exatamente:
+              Digite este código na tela de login do PulseTV. Você pode usar o mesmo em até três dispositivos.
             </p>
 
             <div class="ticket-code-box">
-              <span class="ticket-code mono">PLS9K4</span>
-              <button type="button" class="btn btn-primary copy-code-btn" data-code="PLS9K4">
+              <span class="ticket-code mono" data-visit-code>…</span>
+              <button type="button" class="btn btn-primary copy-code-btn" disabled>
                 <svg class="icon-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <rect x="7" y="7" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.6"/>
                   <path d="M13 5V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                 </svg>
-                <span class="copy-label">Copiar código PLS9K4</span>
+                <span class="copy-label">Copiar código</span>
               </button>
             </div>
 
             <div class="ticket-preview">
-              <img src="assets/screens/perfis-netflix.png" alt="Tela de perfis liberada após login com PLS9K4" loading="lazy">
-              <span>Login validado por SHA-256 com <strong class="mono">PLS9K4</strong></span>
+              <img src="assets/screens/perfis-netflix.png" alt="Tela de perfis após o login no PulseTV" loading="lazy">
+              <span>Escolha seu perfil depois de entrar</span>
             </div>
 
             <div class="ticket-steps">
@@ -743,7 +743,7 @@
               </div>
               <div class="t-step">
                 <span class="t-num mono">02</span>
-                <span>Na tela de login, digite o código exclusivo <strong class="mono">PLS9K4</strong>.</span>
+                <span>Na tela de login, digite seu código de acesso.</span>
               </div>
               <div class="t-step">
                 <span class="t-num mono">03</span>
@@ -795,7 +795,7 @@
                   <ol id="dlSteps">
                     <li>Aponte a câmera do celular para o QR Code ou toque em <strong>Baixar PulseTV Android</strong>.</li>
                     <li>Abra o arquivo <code>PulseTV-Android.apk</code> e permita <strong>Instalar apps desconhecidos</strong>.</li>
-                    <li>Abra o PulseTV, faça login com o código <strong class="mono">PLS9K4</strong> e escolha seu perfil.</li>
+                    <li>Abra o PulseTV, entre com seu código de acesso e escolha seu perfil.</li>
                   </ol>
                 </div>
               </div>
@@ -835,11 +835,11 @@
         <div class="faq-list reveal">
           <div class="faq-item glass-card">
             <button type="button" class="faq-q" aria-expanded="false">
-              <span>Como funciona o login exclusivo com o código PLS9K4?</span>
+              <span>Como funciona o código de acesso?</span>
               <span class="faq-icon" aria-hidden="true">+</span>
             </button>
             <div class="faq-a" hidden>
-              <p>O PulseTV v3.0 possui tela de autenticação protegida por hash SHA-256. Ao abrir o aplicativo, informe opcionalmente seu nome e digite o código autorizado <strong class="mono">PLS9K4</strong> para desbloquear a seleção de perfis e todo o catálogo.</p>
+              <p>O site gera um código na sua primeira visita e recupera o mesmo quando você volta neste navegador. Use o código na tela de login do PulseTV em até três dispositivos. Códigos já emitidos também continuam válidos.</p>
             </div>
           </div>
 
@@ -951,10 +951,11 @@
   <!-- Toast de Feedback -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden>
     <span class="toast-dot" aria-hidden="true"></span>
-    <span id="toastText">Código PLS9K4 copiado!</span>
+    <span id="toastText"></span>
   </div>
 
   <script src="js/bytepass.js"></script>
+  <script src="app/catalog_seed.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

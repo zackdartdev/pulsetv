@@ -428,6 +428,12 @@
       const codeInp = document.getElementById("loginCodeInput");
       if (codeInp) {
         codeInp.value = "";
+        if (!hasNative) {
+          try {
+            const siteCode = localStorage.getItem("pulsetv_web_access_code_v1");
+            if (/^P[A-F0-9]{11}$/.test(siteCode || "")) codeInp.value = siteCode;
+          } catch (_) {}
+        }
         setTimeout(() => codeInp.focus(), 80);
       }
       return;

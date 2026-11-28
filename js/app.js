@@ -4,7 +4,6 @@
 (() => {
   "use strict";
 
-  const ACCESS_CODE = "PLS9K4";
 
   const SCREENS = [
     {
@@ -45,7 +44,7 @@
     {
       src: "assets/screens/login-auth.png",
       badge: "TELA REAL 06 / 07",
-      title: "Tela de Login Protegida (Código PLS9K4)",
+      title: "Tela de login por código",
       desc: "Autenticação exclusiva validada por hash SHA-256 para garantir acesso somente com o código autorizado.",
       glow: "radial-gradient(circle, rgba(229,9,20,0.55) 0%, rgba(255,255,255,0.12) 55%, transparent 80%)"
     },
@@ -74,7 +73,7 @@
       steps: [
         "Aponte a câmera do celular para o QR Code ou toque em <strong>Baixar PulseTV Android</strong>.",
         "Abra o arquivo <code>PulseTV-Android.apk</code> e permita <strong>Instalar apps desconhecidos</strong>.",
-        `Abra o PulseTV, faça login com o código <strong class="mono">${ACCESS_CODE}</strong> e escolha seu perfil.`
+        `Abra o PulseTV, faça login com seu código de acesso e escolha seu perfil.`
       ],
       qr: "assets/qr/qr-android.svg",
       qrTitle: "Aponte a câmera do celular",
@@ -94,7 +93,7 @@
       steps: [
         "Na loja da Amazon no Fire Stick, instale o app gratuito <strong>Downloader</strong>.",
         "Ative a permissão de instalar apps pelo Downloader nas opções de desenvolvedor.",
-        `Escaneie o QR Code ao lado e faça login com o código <strong class="mono">${ACCESS_CODE}</strong>.`
+        `Escaneie o QR Code ao lado e faça login com seu código de acesso.`
       ],
       qr: "assets/qr/qr-firestick.svg",
       qrTitle: "QR Code · Fire TV Stick (32-bit)",
@@ -114,7 +113,7 @@
       steps: [
         "Na Play Store da sua TV, instale o app <strong>Downloader</strong> ou Send Files to TV.",
         "Baixe o APK pelo botão ao lado ou escaneie o QR Code.",
-        `Abra o PulseTV e entre com o código <strong class="mono">${ACCESS_CODE}</strong>.`
+        `Abra o PulseTV e entre com seu código de acesso.`
       ],
       qr: "assets/qr/qr-android.svg",
       qrTitle: "QR Code · Android TV",
@@ -135,7 +134,7 @@
       steps: [
         "Baixe e execute <code>Instalar-PulseTV-3.0.0.exe</code> (ou extraia a versão Portátil).",
         "O aplicativo abre automaticamente em janela dedicada.",
-        `Digite o código exclusivo <strong class="mono">${ACCESS_CODE}</strong> e escolha seu perfil.`
+        `Digite seu código de acesso e escolha seu perfil.`
       ],
       qr: "assets/qr/qr-site.svg",
       qrTitle: "Abrir site oficial no celular",
@@ -155,7 +154,7 @@
       steps: [
         "Baixe o perfil <code>PulseTV-3.0.0-iPhone.mobileconfig</code> ou toque em <strong>Abrir Direto no Safari</strong>.",
         "No Safari, você também pode tocar em <em>Compartilhar › Adicionar à Tela de Início</em>.",
-        `Entre com o código <strong class="mono">${ACCESS_CODE}</strong> e aproveite.`
+        `Entre com seu código de acesso e aproveite.`
       ],
       qr: "assets/qr/qr-site.svg",
       qrTitle: "Abrir no iPhone",
@@ -176,23 +175,89 @@
     toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2800);
   }
 
-  document.querySelectorAll(".copy-code-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const code = btn.dataset.code || ACCESS_CODE;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(code);
-        }
-      } catch (_) {}
-      const label = btn.querySelector(".copy-label");
-      if (label) {
-        const prev = label.textContent;
-        label.textContent = "Copiado ✓";
-        setTimeout(() => { label.textContent = prev; }, 2000);
+  const accessButtons = Array.from(document.querySelectorAll(".copy-code-btn"));
+  const accessStatus = document.getElementById("visitCodeStatus");
+  const codeFields = document.querySelectorAll("[data-visit-code]");
+  const codePattern = /^P[A-F0-9]{11}$/;
+  const visitorKey = "pulsetv_web_visitor_v1";
+  const codeKey = "pulsetv_web_access_code_v1";
+  let accessCode = "";
+  let visitorId;
+
+  function showAccessState(message, buttonText, disabled) {
+    accessStatus.textContent = message;
+    for (const button of accessButtons) {
+      button.disabled = disabled;
+      const label = button.querySelector(".copy-label");
+      if (label) label.textContent = buttonText;
+      button.setAttribute("aria-label", buttonText);
+    }
+  }
+
+  function showAccessCode(code) {
+    accessCode = code;
+    for (const field of codeFields) field.textContent = code;
+    showAccessState("Use este código no PulseTV em até três dispositivos.", "Copiar código", false);
+  }
+
+  async function requestAccessCode() {
+    showAccessState("Gerando seu código de acesso…", "Aguarde", true);
+    try {
+      const savedCode = localStorage.getItem(codeKey);
+      if (codePattern.test(savedCode || "")) {
+        showAccessCode(savedCode);
+        return;
       }
-      showToast(`Código ${code} copiado! Use no login do PulseTV.`);
+      visitorId ||= localStorage.getItem(visitorKey);
+    } catch (_) {
+      // In browsers with restricted storage, the code still works on this visit.
+    }
+
+    try {
+      if (!/^[a-f0-9-]{36}$/i.test(visitorId || "")) visitorId = crypto.randomUUID();
+      try { localStorage.setItem(visitorKey, visitorId); } catch (_) {}
+      const config = window.PULSE_SEED.supabase;
+      const response = await fetch(config.url + "/rest/v1/rpc/issue_pulse_web_code", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": config.anonKey,
+          "Authorization": "Bearer " + config.anonKey
+        },
+        body: JSON.stringify({ p_visitor_id: visitorId }),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!response.ok) throw new Error("Code service unavailable");
+      const result = await response.json();
+      if (!result.ok || !codePattern.test(result.code || "")) {
+        if (result.reason === "capacity") {
+          showAccessState("Todos os códigos desta rodada foram emitidos.", "Códigos esgotados", true);
+          return;
+        }
+        throw new Error("Code not issued");
+      }
+      try { localStorage.setItem(codeKey, result.code); } catch (_) {}
+      showAccessCode(result.code);
+    } catch (_) {
+      showAccessState("Não foi possível gerar seu código agora.", "Tentar novamente", false);
+    }
+  }
+
+  accessButtons.forEach((button) => {
+    button.addEventListener("click", async () => {
+      if (!accessCode) {
+        await requestAccessCode();
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(accessCode);
+        showToast("Código copiado. Use no login do PulseTV.");
+      } catch (_) {
+        showToast("Não foi possível copiar. Selecione o código e copie manualmente.");
+      }
     });
   });
+  if (accessStatus) requestAccessCode();
 
   document.querySelectorAll(".copy-pix-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {

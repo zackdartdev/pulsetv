@@ -49,6 +49,10 @@ O **PulseTV v3.0.0** é um ecossistema completo de streaming multiplataforma (An
 2. Cole e execute o conteúdo completo de [`supabase/schema.sql`](supabase/schema.sql).
 3. No app **PulseTV**, abra **Central PulseTV → Controle de Logins (Supabase)** e informe sua **Project URL** (`https://xxxx.supabase.co`) e sua **Anon Key** — ou preencha `PULSE_SEED.supabase` em `catalog_seed.js` antes de gerar uma nova compilação.
 
+### Códigos emitidos pelo site
+
+Em instalações novas, execute primeiro `supabase/schema.sql`. Em seguida, aplique `supabase/migrations/20261128222000_first_visit_code.sql` antes de publicar a página com o gerador. A página solicita um código no primeiro acesso e o mantém no navegador. Cada código do site habilita até três dispositivos. Códigos existentes continuam no mesmo fluxo de autenticação.
+
 ### Comandos Rápidos no SQL Editor do Supabase
 ```sql
 -- Trocar ou criar um novo código de acesso:

@@ -2155,3 +2155,8 @@ html, body {
   font-size: 0.85rem;
   margin-top: 10px;
 }
+
+[data-visit-code] { overflow-wrap: anywhere; user-select: all; }
+.vip-code { font-size: clamp(1.2rem, 4.5vw, 1.8rem); }
+.ticket-code { font-size: clamp(1rem, 4vw, 1.6rem); }
+.copy-code-btn:disabled { cursor: default; opacity: 0.65; }
