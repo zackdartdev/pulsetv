@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PULSETV v3.0 — INTERATIVIDADE DO SITE OFICIAL & PRISM CANVAS
+   PULSETV v3.0 — INTERATIVIDADE DO SITE OFICIAL
    ========================================================================== */
 (() => {
   "use strict";
@@ -53,7 +53,7 @@
       src: "assets/screens/detalhes.png",
       badge: "TELA REAL 07 / 07",
       title: "Detalhes 4K, Sinopse PT-BR & Fast-Path",
-      desc: "Sinopse traduzida, elenco, pré-carregamento silencioso das fontes e reprodução imediata em 1 clique.",
+      desc: "Sinopse, elenco e seleção de fontes de reprodução.",
       glow: "radial-gradient(circle, rgba(229,9,20,0.48) 0%, rgba(255,255,255,0.16) 55%, transparent 80%)"
     }
   ];
@@ -225,12 +225,42 @@
     });
   }
 
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const previewRequests = new WeakMap();
+  const previewAnimations = new WeakMap();
+
+  function updatePreview(target, src, alt) {
+    if (!target) return;
+    const request = new Image();
+    previewRequests.set(target, request);
+    request.onload = () => {
+      if (previewRequests.get(target) !== request) return;
+      target.src = src;
+      target.alt = alt;
+      previewAnimations.get(target)?.cancel();
+      if (!motionPreference.matches && target.animate) {
+        previewAnimations.set(target, target.animate([
+          { opacity: 0.45, transform: "scale(1.025)" },
+          { opacity: 1, transform: "scale(1)" }
+        ], { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }));
+      }
+    };
+    request.src = src;
+  }
+
   const heroPreviewImg = document.getElementById("heroPreviewImg");
-  document.querySelectorAll("[data-hero-screen]").forEach((btn) => {
+  const heroAmbilight = document.getElementById("heroAmbilight");
+  const heroControls = document.querySelectorAll("[data-hero-screen]");
+  heroControls.forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-hero-screen]").forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
-      if (heroPreviewImg) heroPreviewImg.src = btn.dataset.heroScreen;
+      if (btn.getAttribute("aria-pressed") === "true") return;
+      heroControls.forEach((control) => {
+        control.classList.toggle("is-active", control === btn);
+        control.setAttribute("aria-pressed", String(control === btn));
+      });
+      const screen = SCREENS.find((entry) => entry.src === btn.dataset.heroScreen);
+      if (screen && heroAmbilight) heroAmbilight.style.background = screen.glow;
+      updatePreview(heroPreviewImg, btn.dataset.heroScreen, btn.textContent.trim() + " — tela do PulseTV");
     });
   });
 
@@ -247,10 +277,7 @@
     const idx = ((index % SCREENS.length) + SCREENS.length) % SCREENS.length;
     currentScreen = idx;
     const item = SCREENS[idx];
-    if (showcaseImg) {
-      showcaseImg.src = item.src;
-      showcaseImg.alt = `${item.title} — print real da interface do PulseTV`;
-    }
+    updatePreview(showcaseImg, item.src, item.title + " — tela do PulseTV");
     if (showcaseBadge) showcaseBadge.textContent = item.badge;
     if (showcaseTitle) showcaseTitle.textContent = item.title;
     if (showcaseDesc) showcaseDesc.textContent = item.desc;
@@ -418,55 +445,16 @@
     });
   });
 
-  const reveals = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
+  if (!motionPreference.matches && "IntersectionObserver" in window) {
+    const revealObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        revealObserver.unobserve(entry.target);
+        if (entry.boundingClientRect.top > window.innerHeight * 0.26) {
           entry.target.classList.add("is-visible");
-          io.unobserve(entry.target);
         }
-      });
-    }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
-    reveals.forEach((el) => io.observe(el));
-  } else {
-    reveals.forEach((el) => el.classList.add("is-visible"));
-  }
-
-  const canvas = document.getElementById("prismCanvas");
-  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (canvas && !reducedMotion) {
-    const ctx = canvas.getContext("2d");
-    let w = 0, h = 0, angle = 0;
-    function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
-    resize();
-    window.addEventListener("resize", resize);
-    function frame() {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, w, h);
-      const cx = w * 0.72, cy = h * 0.24, r = Math.min(w, h) * 0.34;
-      angle += 0.0024;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(angle);
-      const g1 = ctx.createLinearGradient(-r, -r, r, r);
-      g1.addColorStop(0, "rgba(229, 9, 20, 0.28)");
-      g1.addColorStop(0.5, "rgba(255, 255, 255, 0.12)");
-      g1.addColorStop(1, "rgba(229, 9, 20, 0)");
-      ctx.strokeStyle = g1;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 1.45);
-      ctx.stroke();
-      ctx.rotate(-angle * 2.1);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.72, 0.4, Math.PI * 1.6);
-      ctx.stroke();
-      ctx.restore();
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
+      }
+    }, { rootMargin: "0px 0px -7% 0px" });
+    document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
   }
 })();

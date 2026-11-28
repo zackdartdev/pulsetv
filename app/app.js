@@ -3,7 +3,7 @@
    - Boot Splash -> Login Supabase RPC + SHA-256 (PLS9K4) -> Perfis Netflix -> App
    - 3 Temas (Spatial Glass, Obsidian OLED, Vidro Claro) em Central PulseTV
    - Motion Cinema Loader ao clicar em Assistir + Fast-Path Stream Race
-   - Cards de Prévia de Episódios com Deduplicação Estrita (Zero Duplicados)
+   - Cards de Prévia de Episódios com Temporadas e metadados do Cinemeta
    ========================================================================== */
 (function () {
   "use strict";
@@ -324,8 +324,9 @@
     customAddons: getJsonPref("custom_addons", []),
     progress: getJsonPref("watch_progress", {}),
     currentDetail: null,
-    detailSeasons: {},
-    selectedSeason: 1,
+    detailMetadata: new Map(),
+    detailRequest: null,
+    selectedSeason: null,
     bgCandidatesCache: {},
     currentExpandablePool: [],
     currentExpandableBadge: true
@@ -881,13 +882,13 @@
     const mediaType = item.type === "movie" ? "movie" : "series";
     const queryIds = [];
     if (mediaType === "series" && String(item.id).startsWith("tt")) {
-      queryIds.push(`${item.id}:${season || 1}:${episode || 1}`);
+      queryIds.push(`${item.id}:${season ?? 1}:${episode || 1}`);
       if (item.subKind === "anime" || (item.genres && item.genres.includes("Animação"))) {
         const arm = await httpGetJson(`https://arm.haglund.dev/api/v2/imdb?id=${encodeURIComponent(item.id)}`, 1400);
         if (Array.isArray(arm) && arm[0] && arm[0].kitsu) queryIds.push(`kitsu:${arm[0].kitsu}:${episode || 1}`);
       }
     } else if (mediaType === "series" && !String(item.id).includes(":")) {
-      queryIds.push(`${item.id}:${season || 1}:${episode || 1}`);
+      queryIds.push(`${item.id}:${season ?? 1}:${episode || 1}`);
       queryIds.push(item.id);
     } else {
       queryIds.push(item.id);
@@ -1017,7 +1018,7 @@
     const preferPt = audioLang ? audioLang.toLowerCase().startsWith("pt") : state.prefPtFirst;
     const probe = document.getElementById("streamProbeOverlay");
     const bgBleed = document.getElementById("probeBackdropBlur");
-    const epTag = item.type === "series" ? ` · T${season || 1}:E${(episode || 1) < 10 ? "0" + (episode || 1) : (episode || 1)}` : "";
+    const epTag = item.type === "series" ? ` · T${season ?? 1}:E${(episode || 1) < 10 ? "0" + (episode || 1) : (episode || 1)}` : "";
     const fullTitle = (item.ptTitle || item.name) + epTag + (epTitle ? ` "${epTitle}"` : "");
 
     if (bgBleed) bgBleed.style.backgroundImage = `url("${item.background || item.poster}")`;
@@ -1031,24 +1032,25 @@
 
     try {
       const [ranked] = await Promise.all([
-        resolveBestCandidatesFast(item, season || 1, episode || 1, preferPt),
+        resolveBestCandidatesFast(item, season ?? 1, episode || 1, preferPt),
         minMotionDelay
       ]);
       const topCandidates = ranked.slice(0, 8);
       const winner = topCandidates[0];
-      const prog = state.progress[item.id];
+      const playbackId = item.type === "series" ? `${item.id}_s${season ?? 1}e${episode || 1}` : item.id;
+      const prog = state.progress[playbackId] || (item.type === "movie" ? state.progress[item.id] : null);
 
       probe.hidden = true;
       launchPlayback({
-        id: item.type === "series" ? `${item.id}_s${season || 1}e${episode || 1}` : item.id,
+        id: playbackId,
         title: fullTitle,
         url: winner.url,
         fileIdx: winner.fileIdx,
-        season: item.type === "series" ? (season || 1) : 0,
+        season: item.type === "series" ? (season ?? 1) : 0,
         episode: item.type === "series" ? (episode || 1) : 0,
         audioLang: preferPt ? "pt-BR" : "en-US",
         series: item.type === "series",
-        position: (!episode || episode === 1) && prog ? (prog.pos || 0) : 0,
+        position: prog?.pos || 0,
         candidates: JSON.stringify(topCandidates)
       });
     } catch (_) {
@@ -1477,151 +1479,173 @@
   /* ==========================================================================
      DETALHES + CARDS DE PRÉVIA DE EPISÓDIOS COM DEDUPLICAÇÃO ESTRITA
      ========================================================================== */
+  function cleanSynopsis(value) {
+    return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  }
+
   async function translateToPtBr(text) {
-    if (!text || text.length < 12 || /[ãõçáéíóúêô]/i.test(text)) return text;
-    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=pt-BR&dt=t&q=" + encodeURIComponent(text.slice(0, 650));
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=pt-BR&dt=t&q=" + encodeURIComponent(text);
     const data = await httpGetJson(url, 2500);
-    if (Array.isArray(data) && Array.isArray(data[0])) {
-      return data[0].map((seg) => (Array.isArray(seg) ? seg[0] : "")).join("");
+    if (!Array.isArray(data && data[0])) return "";
+    return cleanSynopsis(data[0].map((segment) => Array.isArray(segment) ? segment[0] : "").join(""));
+  }
+
+  function episodeNumber(value, minimum) {
+    if (typeof value !== "number" && (typeof value !== "string" || !/^\d+$/.test(value.trim()))) return null;
+    const number = Number(value);
+    return Number.isSafeInteger(number) && number >= minimum ? number : null;
+  }
+
+  function normalizeEpisodes(seriesId, videos) {
+    const byNumber = new Map();
+    for (const video of Array.isArray(videos) ? videos : []) {
+      if (!video) continue;
+      const canonical = typeof video.id === "string" && /^(tt\d+):(\d+):(\d+)$/.exec(video.id);
+      if (canonical && canonical[1] !== seriesId) continue;
+      const season = episodeNumber(canonical ? canonical[2] : video.season, 0);
+      const episode = canonical
+        ? episodeNumber(canonical[3], 1)
+        : episodeNumber(video.episode, 1) ?? episodeNumber(video.number, 1);
+      if (season === null || episode === null) continue;
+
+      const key = `${season}:${episode}`;
+      const current = byNumber.get(key) || { season, episode, title: "", overview: "", thumbnail: "", released: "" };
+      const title = cleanSynopsis(video.name) || cleanSynopsis(video.title);
+      const overview = cleanSynopsis(video.overview) || cleanSynopsis(video.description);
+      if (!current.title || /^(episode|episódio)\s+\d+$/i.test(current.title)) current.title = title || current.title;
+      if (overview.length > current.overview.length) current.overview = overview;
+      current.thumbnail ||= cleanSynopsis(video.thumbnail);
+      const release = [video.released, video.firstAired].find((value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value));
+      if (release) current.released ||= release.slice(0, 10);
+      byNumber.set(key, current);
     }
-    return text;
+
+    const seasons = new Map();
+    const episodes = Array.from(byNumber.values()).sort((a, b) => a.season - b.season || a.episode - b.episode);
+    for (const episode of episodes) {
+      episode.title ||= `Episódio ${episode.episode}`;
+      if (!seasons.has(episode.season)) seasons.set(episode.season, []);
+      seasons.get(episode.season).push(episode);
+    }
+    return seasons;
   }
 
-  function deduplicateEpisodesBySeason(rawVideos, fallbackThumb) {
-    const seasonsMap = {};
-    const dedupIndex = {};
+  async function loadDetailMetadata(item) {
+    const request = {};
+    state.detailRequest = request;
+    renderDetailBody(item);
 
-    rawVideos.forEach((v) => {
-      if (!v) return;
-      const s = Number(v.season);
-      const ep = Number(v.episode || v.number);
-      if (!Number.isFinite(s) || s <= 0 || !Number.isFinite(ep) || ep <= 0) return;
+    const metaType = item.type === "movie" ? "movie" : "series";
+    const result = await httpGetJson(`https://v3-cinemeta.strem.io/meta/${metaType}/${encodeURIComponent(item.id)}.json`, 5500);
+    if (state.detailRequest !== request) return;
+    state.detailRequest = null;
+    const meta = result && result.meta;
+    if (!meta) {
+      renderDetailBody(item);
+      return;
+    }
 
-      const key = `${s}:${ep}`;
-      const candidate = {
-        season: s,
-        episode: ep,
-        title: (v.name || v.title || `Episódio ${ep}`).trim(),
-        overview: (v.overview || v.description || "").trim(),
-        thumbnail: v.thumbnail || fallbackThumb || "",
-        released: v.released ? String(v.released).slice(0, 10) : ""
-      };
+    const synopsis = cleanSynopsis(meta.description);
+    const detail = {
+      seasons: normalizeEpisodes(item.id, meta.videos),
+      synopsis: synopsis || cleanSynopsis(item.desc),
+      cast: Array.isArray(meta.cast) ? meta.cast.slice(0, 5).join(", ") : item.cast
+    };
+    state.detailMetadata.set(item.id, detail);
+    renderDetailBody(item);
 
-      const prev = dedupIndex[key];
-      if (!prev) {
-        dedupIndex[key] = candidate;
-      } else {
-        // Mantém a entrada mais rica (com thumbnail real e sinopse preenchida), eliminando 100% dos duplicados!
-        const scorePrev = (prev.thumbnail && prev.thumbnail !== fallbackThumb ? 2 : 0) + (prev.overview ? 2 : 0) + (prev.title.length > 10 ? 1 : 0);
-        const scoreNew = (candidate.thumbnail && candidate.thumbnail !== fallbackThumb ? 2 : 0) + (candidate.overview ? 2 : 0) + (candidate.title.length > 10 ? 1 : 0);
-        if (scoreNew > scorePrev) dedupIndex[key] = candidate;
-      }
-    });
-
-    Object.values(dedupIndex).forEach((epObj) => {
-      if (!seasonsMap[epObj.season]) seasonsMap[epObj.season] = [];
-      seasonsMap[epObj.season].push(epObj);
-    });
-
-    Object.keys(seasonsMap).forEach((sKey) => {
-      seasonsMap[sKey].sort((a, b) => a.episode - b.episode);
-    });
-
-    return seasonsMap;
+    if (synopsis) {
+      const translated = await translateToPtBr(synopsis);
+      if (!translated) return;
+      detail.synopsis = translated;
+      const text = document.getElementById("detailSynopsis");
+      if (text && state.currentDetail?.id === item.id) text.textContent = translated;
+    }
   }
 
-  async function openDetail(id) {
+  function openDetail(id) {
     const item = allItems().find((x) => x.id === id);
     if (!item) return;
     state.currentDetail = item;
-    state.selectedSeason = 1;
+    state.detailRequest = null;
+    state.selectedSeason = null;
 
     document.getElementById("mainContent").hidden = true;
     document.getElementById("detailView").hidden = false;
     document.getElementById("detailBackdropImg").style.backgroundImage = `url("${item.background || item.poster}")`;
     window.scrollTo(0, 0);
 
-    resolveBestCandidatesFast(item, 1, 1, state.prefPtFirst).catch(() => {});
-    renderDetailBody(item);
+    if (state.detailMetadata.has(item.id)) renderDetailBody(item);
+    else loadDetailMetadata(item);
+    document.getElementById("detailTitle").focus({ preventScroll: true });
+  }
 
-    const metaType = item.type === "movie" ? "movie" : "series";
-    const metaJson = await httpGetJson(`https://v3-cinemeta.strem.io/meta/${metaType}/${encodeURIComponent(item.id)}.json`, 3500);
-    if (metaJson && metaJson.meta && state.currentDetail && state.currentDetail.id === item.id) {
-      const m = metaJson.meta;
-      if (m.description && !item.desc) item.desc = await translateToPtBr(m.description);
-      else if (item.desc && !/[ãõçáéíóúêô]/i.test(item.desc)) item.desc = await translateToPtBr(item.desc);
-
-      if (Array.isArray(m.videos) && m.videos.length && item.type === "series") {
-        state.detailSeasons[item.id] = deduplicateEpisodesBySeason(m.videos, item.background || item.poster);
-      }
-      renderDetailBody(item);
-    }
+  function isUpcoming(episode) {
+    return episode.released && episode.released > new Date().toISOString().slice(0, 10);
   }
 
   function renderDetailBody(item) {
     const body = document.getElementById("detailBody");
+    const focusedId = body.contains(document.activeElement) ? document.activeElement.id : "";
     const isFav = getProfileList("fav").includes(item.id);
     const isDone = getProfileList("done").includes(item.id);
 
-    const seasonsMap = state.detailSeasons[item.id] || (item.type === "series" ? {
-      1: Array.from({ length: 8 }, (_, i) => ({
-        season: 1,
-        episode: i + 1,
-        title: `Episódio ${i + 1}`,
-        overview: "Disponível em 1080p/4K com áudio Dublado PT-BR e legenda inteligente.",
-        thumbnail: item.background || item.poster,
-        released: ""
-      }))
-    } : null);
-
-    const seasonNums = seasonsMap ? Object.keys(seasonsMap).map(Number).sort((a, b) => a - b) : [];
-    const curSeason = seasonNums.includes(state.selectedSeason) ? state.selectedSeason : (seasonNums[0] || 1);
-    const episodes = seasonsMap ? (seasonsMap[curSeason] || []) : [];
+    const detail = state.detailMetadata.get(item.id);
+    const seasons = detail?.seasons;
+    const seasonNums = seasons ? Array.from(seasons.keys()).sort((a, b) => (a || Infinity) - (b || Infinity)) : [];
+    const curSeason = seasons?.has(state.selectedSeason) ? state.selectedSeason : seasonNums[0];
+    const episodes = seasons?.get(curSeason) || [];
+    const firstEpisode = episodes[0];
+    const isSeries = item.type === "series";
+    const canPlay = !isSeries || Boolean(firstEpisode && !isUpcoming(firstEpisode));
+    const seasonLabel = (number) => number === 0 ? "Especiais" : `Temporada ${number}`;
+    const cast = detail?.cast || item.cast;
 
     body.innerHTML = `
       <div class="detail-hero-grid">
-        <img class="detail-poster" src="${item.poster}" alt="${escapeHtml(item.ptTitle || item.name)}">
+        <img class="detail-poster" src="${escapeHtml(item.poster)}" alt="${escapeHtml(item.ptTitle || item.name)}">
         <div>
           <div class="hero-badges">
             <span class="badge-red">${escapeHtml(item.platform || "PulseTV")}</span>
             <span class="badge-glass">${escapeHtml(item.quality || "4K HDR")}</span>
             <span class="badge-glass">${escapeHtml(item.audio || "Dublado PT-BR")}</span>
-            <span class="badge-glass">${escapeHtml(item.year || "2024")} · ★ ${escapeHtml(item.rating || "8.5")}</span>
+            ${item.year ? `<span class="badge-glass">${escapeHtml(item.year)}</span>` : ""}
+            ${item.rating ? `<span class="badge-glass">★ ${escapeHtml(item.rating)}</span>` : ""}
           </div>
-          <h1 class="detail-title">${escapeHtml(item.ptTitle || item.name)}</h1>
-          <p class="detail-synopsis">${escapeHtml(item.desc || "Sinopse em português carregada automaticamente.")}</p>
-          ${item.cast ? `<p style="margin:0 0 18px;font-size:0.83rem;color:var(--text-secondary)"><strong>Elenco:</strong> ${escapeHtml(item.cast)}</p>` : ""}
+          <h1 id="detailTitle" class="detail-title" tabindex="-1">${escapeHtml(item.ptTitle || item.name)}</h1>
+          <p id="detailSynopsis" class="detail-synopsis">${escapeHtml(detail?.synopsis || cleanSynopsis(item.desc) || "Sinopse indisponível.")}</p>
+          ${cast ? `<p class="detail-cast"><strong>Elenco</strong> ${escapeHtml(cast)}</p>` : ""}
 
           <div class="detail-actions">
-            <button type="button" id="detailPlayPtBtn" class="btn-crimson" data-focusable>
+            <button type="button" id="detailPlayPtBtn" class="btn-crimson" ${canPlay ? "data-focusable" : "disabled"}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <span>${item.type === "series" ? `Assistir T${curSeason}:E01` : "Assistir Agora"}</span>
+              <span>${isSeries && firstEpisode ? `Assistir T${curSeason} · E${String(firstEpisode.episode).padStart(2, "0")}` : "Assistir agora"}</span>
             </button>
-            <button type="button" id="detailPlayOrigBtn" class="btn-glass-pill" data-focusable>Áudio Original + Leg PT</button>
+            <button type="button" id="detailPlayOrigBtn" class="btn-glass-pill" ${canPlay ? "data-focusable" : "disabled"}>Áudio Original + Leg PT</button>
             <button type="button" id="detailFavBtn" class="btn-glass-pill" data-focusable>${isFav ? "✓ Na Minha Lista" : "＋ Minha Lista"}</button>
             <button type="button" id="detailDoneBtn" class="btn-glass-pill" data-focusable>${isDone ? "✓ Concluído" : "Marcar como Visto"}</button>
           </div>
         </div>
       </div>
 
-      ${item.type === "series" && seasonNums.length ? `
+      ${isSeries && seasonNums.length ? `
         <div class="sec-block" style="margin-top:28px">
           <div class="sec-head">
-            <h2 class="sec-title">Episódios · Temporada ${curSeason}</h2>
-            <span class="sec-meta">${episodes.length} episódios únicos</span>
+            <h2 class="sec-title">${seasonLabel(curSeason)}</h2>
+            <span class="sec-meta">${episodes.length} ${episodes.length === 1 ? "episódio" : "episódios"}</span>
           </div>
-          <div class="genre-strip season-pills">
+          <div class="genre-strip season-pills" role="group" aria-label="Escolher temporada">
             ${seasonNums.map((s) => `
-              <button type="button" class="genre-pill ${s === curSeason ? "is-active" : ""}" data-season-num="${s}" data-focusable>Temporada ${s}</button>
+              <button type="button" class="genre-pill ${s === curSeason ? "is-active" : ""}" data-season-num="${s}" aria-pressed="${s === curSeason}" data-focusable>${seasonLabel(s)}</button>
             `).join("")}
           </div>
           <div class="ep-preview-grid">
             ${episodes.map((ep) => {
               const epNumPad = ep.episode < 10 ? "0" + ep.episode : String(ep.episode);
               return `
-                <button type="button" class="ep-preview-card" data-ep-season="${ep.season}" data-ep-num="${ep.episode}" data-ep-title="${escapeHtml(ep.title)}" data-focusable>
+                <button type="button" class="ep-preview-card" data-ep-season="${ep.season}" data-ep-num="${ep.episode}" data-ep-title="${escapeHtml(ep.title)}" ${isUpcoming(ep) ? "disabled" : "data-focusable"}>
                   <div class="ep-thumb-box">
-                    <img src="${escapeHtml(ep.thumbnail || item.background || item.poster)}" alt="${escapeHtml(ep.title)}" loading="lazy" decoding="async" onerror="this.src='${escapeHtml(item.background || item.poster)}'">
+                    <img src="${escapeHtml(ep.thumbnail || item.background || item.poster)}" alt="" loading="lazy" decoding="async">
                     <div class="ep-thumb-shade"></div>
                     <span class="ep-thumb-play">
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="7 5 19 12 7 19 7 5"/></svg>
@@ -1629,20 +1653,34 @@
                     <span class="ep-num-chip">E${epNumPad}</span>
                   </div>
                   <div class="ep-meta-col">
-                    <strong class="ep-meta-title">${ep.episode}. ${escapeHtml(ep.title)}</strong>
-                    <p class="ep-meta-desc">${escapeHtml(ep.overview || "Assista em alta definição com áudio PT-BR e legenda inteligente automática.")}</p>
-                    <span class="ep-meta-foot">${ep.released ? escapeHtml(ep.released) + " · " : ""}Dublado PT-BR · 4K/1080p</span>
+                    <strong class="ep-meta-title">${escapeHtml(ep.title)}</strong>
+                    ${ep.overview ? `<p class="ep-meta-desc">${escapeHtml(ep.overview)}</p>` : ""}
+                    ${ep.released ? `<span class="ep-meta-foot">${isUpcoming(ep) ? "Estreia prevista · " : ""}${ep.released.split("-").reverse().join("/")}</span>` : ""}
                   </div>
                 </button>
               `;
             }).join("")}
           </div>
         </div>
+      ` : isSeries ? `
+        <section class="detail-episodes-status">
+          <h2>Episódios</h2>
+          <p role="status">${state.detailRequest ? "Carregando temporadas do Cinemeta…" : detail ? "O Cinemeta não retornou episódios para esta série." : "Não foi possível carregar as temporadas."}</p>
+          ${!state.detailRequest && !detail ? '<button type="button" id="retryDetailBtn" class="btn-glass-pill" data-focusable>Tentar novamente</button>' : ""}
+        </section>
       ` : ""}
     `;
 
-    document.getElementById("detailPlayPtBtn").onclick = () => autoPlayItem(item, curSeason, 1, "pt-BR", episodes[0] ? episodes[0].title : "");
-    document.getElementById("detailPlayOrigBtn").onclick = () => autoPlayItem(item, curSeason, 1, "en-US", episodes[0] ? episodes[0].title : "");
+    const retry = document.getElementById("retryDetailBtn");
+    if (retry) retry.onclick = () => loadDetailMetadata(item);
+    body.querySelectorAll(".ep-thumb-box img").forEach((img) => {
+      const fallback = item.background || item.poster;
+      if (fallback && img.getAttribute("src") !== fallback) {
+        img.addEventListener("error", () => { img.src = fallback; }, { once: true });
+      }
+    });
+    document.getElementById("detailPlayPtBtn").onclick = () => autoPlayItem(item, curSeason, firstEpisode?.episode, "pt-BR", firstEpisode?.title);
+    document.getElementById("detailPlayOrigBtn").onclick = () => autoPlayItem(item, curSeason, firstEpisode?.episode, "en-US", firstEpisode?.title);
     document.getElementById("detailFavBtn").onclick = () => {
       const f = getProfileList("fav");
       const i = f.indexOf(item.id);
@@ -1658,16 +1696,22 @@
       renderDetailBody(item);
     };
     body.querySelectorAll("[data-season-num]").forEach((b) => {
-      b.onclick = () => { state.selectedSeason = parseInt(b.dataset.seasonNum, 10) || 1; renderDetailBody(item); };
+      b.onclick = () => {
+        state.selectedSeason = Number(b.dataset.seasonNum);
+        renderDetailBody(item);
+        focusAndSnap(body.querySelector(`[data-season-num="${state.selectedSeason}"]`));
+      };
     });
     body.querySelectorAll("[data-ep-num]").forEach((b) => {
-      b.onclick = () => autoPlayItem(item, parseInt(b.dataset.epSeason, 10) || 1, parseInt(b.dataset.epNum, 10) || 1, null, b.dataset.epTitle || "");
+      b.onclick = () => autoPlayItem(item, Number(b.dataset.epSeason), Number(b.dataset.epNum), null, b.dataset.epTitle || "");
     });
+    if (focusedId) (document.getElementById(focusedId) || document.getElementById("detailTitle")).focus({ preventScroll: true });
   }
 
   function closeDetail() {
     if (!state.currentDetail) return;
     state.currentDetail = null;
+    state.detailRequest = null;
     document.getElementById("detailView").hidden = true;
     document.getElementById("mainContent").hidden = false;
     render();

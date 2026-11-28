@@ -96,7 +96,7 @@ html, body {
   overflow-x: hidden;
   background: var(--bg-oled);
   color: var(--text-primary);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1607,3 +1607,13 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+.detail-cast { margin: 0 0 18px; color: var(--text-secondary); font-size: 0.875rem; }
+.detail-cast strong { margin-inline-end: 0.4rem; }
+.detail-episodes-status { margin-top: 28px; padding-block: 16px; }
+.detail-episodes-status h2 { margin: 0; font-size: 1.25rem; }
+.detail-episodes-status p { color: var(--text-secondary); }
+.detail-actions button:disabled, .ep-preview-card:disabled { opacity: 0.6; cursor: default; }
+.season-pills .genre-pill { min-height: 44px; }
+.season-pills .genre-pill[aria-pressed="true"] { font-weight: 800; }
+.ep-meta-desc { overflow-wrap: anywhere; }

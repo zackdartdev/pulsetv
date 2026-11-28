@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ASHOS TV — DESIGN SYSTEM VOLCANIC FROST GLASS
+   PULSETV — SPATIAL GLASS
    Base Void Black: #050508 | Plasma: #E50914 -> #E50914 -> #B80710 | Ice White
    ========================================================================== */
 
@@ -22,9 +22,9 @@
   --radius-lg: 18px;
   --radius-md: 14px;
   --radius-pill: 999px;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Manrope", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --container: 1240px;
 }
@@ -42,6 +42,7 @@ html {
 
 body {
   margin: 0;
+  isolation: isolate;
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;
@@ -116,14 +117,6 @@ code {
   pointer-events: none;
   overflow: hidden;
   background: radial-gradient(circle at 50% -5%, #18060A 0%, #050508 64%);
-}
-
-#prismCanvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.58;
 }
 
 .aurora {
@@ -1955,24 +1948,87 @@ a:focus-visible {
   background: var(--green);
 }
 
-/* ==================== REVEAL ANIMATION ==================== */
-.reveal {
-  opacity: 0;
-  transition: opacity 0.65s var(--ease);
+/* Motion is opt-in so content remains visible without JavaScript. */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #fff;
+  color: #12070a;
+  transform: translateY(calc(-100% - 20px));
 }
+.skip-link:focus { transform: none; }
+.hero-title { text-wrap: balance; }
+.hero-subtitle { max-width: 34ch; }
+.hud-pill { min-height: 44px; }
+.technology-credits { margin: 0; color: var(--text-soft); font-size: 0.85rem; }
+.technology-credits a { text-decoration: underline; text-underline-offset: 0.2em; }
+.scroll-progress { display: none; }
 
-.reveal.is-visible {
-  opacity: 1;
+.prism-rings {
+  position: absolute;
+  inset: -8% 2% auto auto;
+  width: min(70vw, 800px);
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 77 90 / 18%);
+  border-radius: 50%;
+  box-shadow: inset 0 0 70px rgb(229 9 20 / 10%), 0 0 100px rgb(229 9 20 / 8%);
+  opacity: 0.7;
 }
-
+.prism-rings::after {
+  content: "";
+  position: absolute;
+  inset: 11%;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: inherit;
+}
+@keyframes pulse-enter {
+  from { opacity: 0; transform: translateY(var(--enter-distance, 14px)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes prism-open {
+  from { opacity: 0; transform: scale(0.88) translateY(-4%); }
+  to { opacity: 0.7; transform: scale(1) translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy > * {
+    animation: pulse-enter 580ms var(--ease) both;
+    animation-delay: calc(var(--hero-order, 0) * 65ms);
+  }
+  .hero-copy > :nth-child(2) { --hero-order: 1; }
+  .hero-copy > :nth-child(3) { --hero-order: 2; }
+  .hero-copy > :nth-child(4) { --hero-order: 3; }
+  .hero-copy > :nth-child(5) { --hero-order: 4; }
+  .hero-stage { --enter-distance: 22px; animation: pulse-enter 740ms var(--ease) 130ms both; }
+  .prism-rings { animation: prism-open 1700ms var(--ease) both; }
+  .reveal.is-visible { animation: pulse-enter 460ms var(--ease) both; }
+  .reveal.is-visible:focus-within { animation: none; }
+  .bento-grid .reveal:nth-child(even) { animation-delay: 70ms; }
+  @supports (animation-timeline: scroll()) {
+    @keyframes read-progress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .scroll-progress {
+      display: block;
+      position: fixed;
+      z-index: 90;
+      inset: 0 0 auto;
+      height: 3px;
+      background: linear-gradient(90deg, #e50914, #ff8590);
+      transform-origin: left;
+      pointer-events: none;
+      animation: read-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
-    opacity: 1;
-    transition: none;
-  }
-  #prismCanvas {
-    display: none;
-  }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 /* ==================== RESPONSIVO ==================== */
