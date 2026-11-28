@@ -11,6 +11,7 @@
   const SIGNATURE_ID = "ZBP-300-EA0202DC";
   const ALLOWED_HOSTS = new Set([
     "zackdartdev.github.io",
+    "pulsetv-web.vercel.app",
     "localhost",
     "127.0.0.1",
     ""

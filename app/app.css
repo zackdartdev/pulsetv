@@ -1617,3 +1617,13 @@ button {
 .season-pills .genre-pill { min-height: 44px; }
 .season-pills .genre-pill[aria-pressed="true"] { font-weight: 800; }
 .ep-meta-desc { overflow-wrap: anywhere; }
+
+.saga-group { margin-block: 28px 40px; }
+.saga-group > h2 { margin-block-end: 12px; }
+.saga-back { margin-block-end: 16px; }
+.saga-section .poster-card {
+  background: linear-gradient(155deg, var(--glass-border-bright), var(--glass-bg));
+}
+.saga-section .poster-card img[hidden] { display: none; }
+.saga-grid .poster-name { display: block; white-space: normal; }
+.login-site-code { color: var(--text-primary); text-decoration: underline; text-underline-offset: .2em; }

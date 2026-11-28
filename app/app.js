@@ -292,6 +292,28 @@
     : SEED.channels.slice();
 
   const bundledCollections = Array.isArray(window.ASH_COLLECTIONS) ? window.ASH_COLLECTIONS : [];
+  const sagaMovies = new Map();
+  const sagaCollections = bundledCollections.map((collection) => {
+    const ids = new Set();
+    for (const entry of collection.items || []) {
+      const [id, title, year] = Array.isArray(entry)
+        ? entry
+        : typeof entry === "string" ? [entry] : [entry?.imdb_id || entry?.id, entry?.title, entry?.year];
+      if (!/^tt\d+$/.test(id || "")) continue;
+      ids.add(id);
+      if (!sagaMovies.has(id)) {
+        sagaMovies.set(id, {
+          id, type: "movie", name: title || id, ptTitle: title || id, year: year || "",
+          poster: "https://images.metahub.space/poster/medium/" + id + "/img",
+          background: "https://images.metahub.space/background/medium/" + id + "/img",
+          platform: "Cinemeta", kids: Boolean(collection.kids)
+        });
+      }
+    }
+    const cover = /^tt\d+$/.test(collection.cover || "") ? collection.cover : ids.values().next().value;
+    return { ...collection, ids: Array.from(ids), cover };
+  }).filter((collection) => collection.ids.length)
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const PAGE_STEP = 36;
 
   const state = {
@@ -320,7 +342,6 @@
     series: SEED.series.slice(),
     animes: SEED.animes.slice(),
     channels: bundledChannels,
-    collections: bundledCollections,
     profiles: getJsonPref("profiles_v3", DEFAULT_PROFILES),
     activeProfileId: getPref("active_profile", "main"),
     customAddons: getJsonPref("custom_addons", []),
@@ -1063,7 +1084,7 @@
      ========================================================================== */
   function allItems() {
     const map = new Map();
-    [...state.movies, ...state.series, ...state.animes].forEach((it) => {
+    [...state.movies, ...state.series, ...state.animes, ...sagaMovies.values()].forEach((it) => {
       if (it && it.id && !map.has(it.id)) map.set(it.id, it);
     });
     return Array.from(map.values());
@@ -1157,7 +1178,7 @@
   function buildCardsInnerHtml(items, showPtBadge) {
     return items.map((it) => `
       <button type="button" class="poster-card" data-open-id="${escapeHtml(it.id)}" data-focusable>
-        <img src="${it.poster}" alt="${escapeHtml(it.ptTitle || it.name)}" loading="lazy" decoding="async">
+        <img src="${escapeHtml(it.poster)}" alt="" loading="lazy" decoding="async">
         <div class="poster-shade"></div>
         ${it.quality ? `<span class="poster-top-tag">${escapeHtml(it.quality)}</span>` : ""}
         ${showPtBadge ? '<span class="poster-pt-dot">PT-BR</span>' : ""}
@@ -1311,36 +1332,7 @@
     }
 
     if (state.tab === "sagas") {
-      const cols = state.collections;
-      const selectedSaga = cols.find((c) => c.id === state.activeSagaId) || cols[0];
-      const allMap = new Map(allItems().map((i) => [i.id, i]));
-      main.innerHTML = `
-        <section class="sec-block">
-          <div class="sec-head">
-            <h1 class="sec-title">Sagas &amp; Franquias Completas</h1>
-            <span class="sec-meta">${cols.length} coleções em ordem cronológica</span>
-          </div>
-          <div class="genre-strip">
-            ${cols.slice(0, 38).map((col) => `<button type="button" class="genre-pill ${(selectedSaga && selectedSaga.id === col.id) ? "is-active" : ""}" data-saga-id="${escapeHtml(col.id)}" data-focusable>${escapeHtml(col.name)}</button>`).join("")}
-          </div>
-          ${selectedSaga ? `
-            <div class="poster-grid">
-              ${(selectedSaga.items || []).map((entry, idx) => {
-                const imdb = typeof entry === "string" ? entry : (entry.imdb_id || entry.id);
-                const known = allMap.get(imdb) || {
-                  id: imdb, type: "movie", name: (entry && entry.title) || `${selectedSaga.name} #${idx + 1}`,
-                  ptTitle: (entry && entry.title) || `${selectedSaga.name} #${idx + 1}`, year: (entry && entry.year) || "Cinema",
-                  rating: "8.4", quality: "4K", poster: "https://images.metahub.space/poster/small/" + imdb + "/img",
-                  background: "https://images.metahub.space/background/medium/" + imdb + "/img", stream: SEED.sampleStreams[0]
-                };
-                if (!allMap.has(imdb)) state.movies.push(known);
-                return buildCardsInnerHtml([known], true);
-              }).join("")}
-            </div>
-          ` : ""}
-        </section>
-      `;
-      bindMainInteractions(main);
+      renderSagaView(main);
       return;
     }
 
@@ -1426,6 +1418,64 @@
     bindMainInteractions(main);
   }
 
+  function renderSagaView(main) {
+    const available = activeProfile().kids ? sagaCollections.filter((saga) => saga.kids) : sagaCollections;
+    const selected = available.find((saga) => saga.id === state.activeSagaId);
+    if (selected) {
+      const byId = new Map(allItems().map((item) => [item.id, item]));
+      const titles = selected.ids.map((id) => byId.get(id))
+        .sort((a, b) => (Number(a.year) || Infinity) - (Number(b.year) || Infinity));
+      main.innerHTML = `
+        <section class="sec-block saga-section" aria-labelledby="sagaTitle">
+          <button type="button" class="btn-glass-pill saga-back" data-saga-id="" data-focusable>Voltar às sagas</button>
+          <div class="sec-head">
+            <h1 id="sagaTitle" class="sec-title" tabindex="-1">${escapeHtml(selected.name)}</h1>
+            <span class="sec-meta">${titles.length} filmes em ordem de lançamento</span>
+          </div>
+          <div class="poster-grid">${buildCardsInnerHtml(titles, false)}</div>
+        </section>
+      `;
+    } else {
+      const groups = [
+        { title: "Universos de cinema", items: available.filter((saga) => saga.universe) },
+        { title: "Animação e família", items: available.filter((saga) => saga.kids && !saga.universe) },
+        { title: "Outras franquias", items: available.filter((saga) => !saga.kids && !saga.universe) }
+      ];
+      main.innerHTML = `
+        <section class="sec-block saga-section" aria-labelledby="sagaTitle">
+          <div class="sec-head">
+            <h1 id="sagaTitle" class="sec-title" tabindex="-1">Sagas e franquias</h1>
+            <span class="sec-meta">${available.length} coleções</span>
+          </div>
+          ${groups.filter((group) => group.items.length).map((group) => `
+            <section class="saga-group">
+              <h2 class="sec-title">${group.title}</h2>
+              <div class="poster-grid saga-grid">
+                ${group.items.map((saga) => `
+                  <button type="button" class="poster-card saga-cover" data-saga-id="${escapeHtml(saga.id)}" data-focusable>
+                    ${saga.cover ? `<img src="https://images.metahub.space/poster/medium/${saga.cover}/img" alt="" loading="lazy" decoding="async">` : ""}
+                    <div class="poster-shade"></div>
+                    <div class="poster-caption">
+                      <span class="poster-name">${escapeHtml(saga.name)}</span>
+                      <span class="poster-sub">${saga.ids.length} filmes</span>
+                    </div>
+                  </button>
+                `).join("")}
+              </div>
+            </section>
+          `).join("")}
+        </section>
+      `;
+    }
+
+    main.querySelectorAll(".saga-section .poster-card img").forEach((img) => {
+      const hideBrokenCover = () => { img.hidden = true; };
+      img.addEventListener("error", hideBrokenCover, { once: true });
+      if (img.complete && !img.naturalWidth) hideBrokenCover();
+    });
+    bindMainInteractions(main);
+  }
+
   function bindDynamicCards(container) {
     container.querySelectorAll("[data-open-id]").forEach((el) => {
       el.onclick = () => openDetail(el.dataset.openId);
@@ -1470,7 +1520,12 @@
       card.onclick = () => launchPlayback({ id: "live_" + card.dataset.liveIdx, title: card.dataset.liveName, url: card.dataset.liveUrl, live: true, audioLang: "pt-BR" });
     });
     main.querySelectorAll("[data-saga-id]").forEach((pill) => {
-      pill.onclick = () => { state.activeSagaId = pill.dataset.sagaId; render(); };
+      pill.onclick = () => {
+        state.activeSagaId = pill.dataset.sagaId || null;
+        render();
+        window.scrollTo(0, 0);
+        document.getElementById("sagaTitle")?.focus({ preventScroll: true });
+      };
     });
     const loadMoreBtn = document.getElementById("loadMoreCatalogBtn");
     if (loadMoreBtn) loadMoreBtn.onclick = appendMorePosters;
@@ -2030,6 +2085,12 @@
       const dr = document.getElementById("drawerBackdrop");
       if (dr && !dr.hidden) { closeDrawer(); return true; }
       if (state.currentDetail) { closeDetail(); return true; }
+      if (state.tab === "sagas" && state.activeSagaId) {
+        state.activeSagaId = null;
+        render();
+        window.scrollTo(0, 0);
+        return true;
+      }
       if (state.searchQuery) { searchClearBtn.click(); return true; }
       if (state.authenticated && state.profileChosenInSession && state.tab !== "inicio") { switchTab("inicio"); return true; }
       return false;

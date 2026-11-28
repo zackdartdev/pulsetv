@@ -511,16 +511,20 @@
     });
   });
 
-  if (!motionPreference.matches && "IntersectionObserver" in window) {
+  if ("IntersectionObserver" in window) {
+    const previousPositions = new WeakMap();
     const revealObserver = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        revealObserver.unobserve(entry.target);
-        if (entry.boundingClientRect.top > window.innerHeight * 0.26) {
+        const direction = previousPositions.get(entry.target);
+        if (!entry.isIntersecting) {
+          previousPositions.set(entry.target, entry.boundingClientRect.top < 0 ? "above" : "below");
+          entry.target.classList.remove("is-visible", "reveal-from-above");
+        } else if (direction && !motionPreference.matches) {
+          entry.target.classList.toggle("reveal-from-above", direction === "above");
           entry.target.classList.add("is-visible");
         }
       }
-    }, { rootMargin: "0px 0px -7% 0px" });
+    }, { rootMargin: "-7% 0px -7% 0px" });
     document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
   }
 })();

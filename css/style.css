@@ -2005,6 +2005,7 @@ a:focus-visible {
   .hero-stage { --enter-distance: 22px; animation: pulse-enter 740ms var(--ease) 130ms both; }
   .prism-rings { animation: prism-open 1700ms var(--ease) both; }
   .reveal.is-visible { animation: pulse-enter 460ms var(--ease) both; }
+  .reveal.reveal-from-above { --enter-distance: -14px; }
   .reveal.is-visible:focus-within { animation: none; }
   .bento-grid .reveal:nth-child(even) { animation-delay: 70ms; }
   @supports (animation-timeline: scroll()) {
