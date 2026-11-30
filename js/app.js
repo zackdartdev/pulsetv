@@ -307,7 +307,6 @@
 
   const menuToggle = document.getElementById("menuToggle");
   const mobileDrawer = document.getElementById("mobileDrawer");
-  const compactNav = window.matchMedia("(max-width: 1120px)");
   function setMenu(open) {
     mobileDrawer.hidden = !open;
     menuToggle.setAttribute("aria-expanded", String(open));
@@ -327,7 +326,12 @@
     setMenu(false);
     if (link.hash) document.getElementById(link.hash.slice(1))?.focus({ preventScroll: true });
   });
-  compactNav.addEventListener("change", () => setMenu(false));
+  if ("ResizeObserver" in window) {
+    const menuVisibility = new ResizeObserver(([entry]) => {
+      if (!entry.contentRect.width && !mobileDrawer.hidden) setMenu(false);
+    });
+    menuVisibility.observe(menuToggle);
+  }
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || mobileDrawer.hidden) return;
     setMenu(false);

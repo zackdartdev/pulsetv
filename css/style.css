@@ -295,17 +295,20 @@ a:focus-visible {
   position: sticky;
   top: 14px;
   z-index: 60;
-  padding: 0 16px;
+  max-width: calc(var(--container) + 32px);
+  margin-inline: auto;
+  padding-inline: 16px;
+  container: site-header / inline-size;
 }
 
 .navbar-inner {
   max-width: var(--container);
   margin: 0 auto;
-  padding: 10px 14px 10px 18px;
+  padding: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
   background: rgba(12, 13, 19, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-pill);
@@ -342,7 +345,8 @@ a:focus-visible {
 }
 
 .nav-links {
-  display: flex;
+  display: none;
+  flex: none;
   align-items: center;
   gap: 20px;
   font-size: 0.92rem;
@@ -351,6 +355,7 @@ a:focus-visible {
 }
 
 .nav-links a {
+  white-space: nowrap;
   transition: color 0.2s var(--ease);
 }
 
@@ -375,12 +380,20 @@ a:focus-visible {
 
 .nav-actions {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+}
+
+.nav-actions .nav-download,
+.nav-actions .nav-web {
+  display: none;
+  white-space: nowrap;
 }
 
 .code-pill {
-  display: inline-flex;
+  display: none;
+  flex: none;
   align-items: center;
   gap: 8px;
   padding: 7px 13px;
@@ -398,12 +411,20 @@ a:focus-visible {
 }
 
 .code-pill-label {
+  display: none;
   color: var(--text-soft);
   font-weight: 500;
 }
 
-.menu-toggle {
+.code-pill [data-visit-code] {
   display: none;
+  flex: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.menu-toggle {
+  display: inline-flex;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -423,13 +444,19 @@ a:focus-visible {
 }
 
 .mobile-drawer {
+  position: absolute;
+  inset: 100% 16px auto;
   max-width: var(--container);
+  max-height: calc(100dvh - 108px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 1;
   margin: 8px auto 0;
   padding: 14px;
-  background: rgba(14, 16, 24, 0.94);
-  border: 1px solid var(--border);
+  background: #181019;
+  border: 1px solid #754055;
   border-radius: var(--radius-lg);
-  backdrop-filter: blur(22px);
+  box-shadow: 0 16px 40px #0009;
   display: grid;
   gap: 6px;
 }
@@ -2086,9 +2113,6 @@ a:focus-visible {
     font-size: clamp(2rem, 8.2vw, 2.5rem);
     overflow-wrap: break-word;
   }
-  .code-pill-label {
-    display: none;
-  }
   .vip-pass {
     flex-direction: column;
     align-items: stretch;
@@ -2467,7 +2491,6 @@ dialog.lightbox::backdrop { background: #08040be0; }
 }
 
 @media (max-width: 1100px) {
-  .nav-links { gap: 14px; }
   .hero-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
   .hero-ctas .btn-lg { padding-inline: 15px; }
 }
@@ -2582,25 +2605,9 @@ dialog.lightbox::backdrop { background: #08040be0; }
   .bento-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .bento-card { grid-column: span 1; }
   .bento-wide { grid-column: span 2; }
-  .mobile-drawer { display: none; }
 }
 
 @media (max-width: 1120px) {
-  .nav-links { display: none; }
-  .menu-toggle { display: inline-flex; }
-  .navbar-inner { gap: 12px; }
-  .mobile-drawer {
-    position: absolute;
-    inset: 100% 16px auto;
-    max-width: var(--container);
-    max-height: calc(100dvh - 108px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    z-index: 1;
-    border-color: #754055;
-    background: #181019;
-    box-shadow: 0 16px 40px #0009;
-  }
   .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bento-card, .bento-wide { grid-column: auto; }
   .devices-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -2611,7 +2618,6 @@ dialog.lightbox::backdrop { background: #08040be0; }
 
 @media (min-width: 601px) and (max-width: 1120px) {
   .section:not(.hero) { padding-block: 46px; }
-  .mobile-drawer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yt-perks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .screens-mosaic { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dl-body { grid-template-columns: minmax(0, 1fr) minmax(174px, .65fr); }
@@ -2637,15 +2643,38 @@ dialog.lightbox::backdrop { background: #08040be0; }
   .device-card, .device-card:nth-last-child(-n+2) { grid-column: auto; }
   .device-card:last-child { grid-column: 1 / -1; }
 }
-@media (max-width: 640px) {
-  .nav-actions .btn-sm { display: none; }
-}
 @media (max-width: 600px) {
   .bento-grid, .dl-body, .compare-grid, .coming-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   .devices-grid { grid-template-columns: minmax(0, 1fr); }
-  .navbar-inner { padding-inline: 10px; }
-  .nav-actions { gap: 6px; }
-  .mobile-drawer { inset-inline: 16px; }
+}
+
+/* Keep controls intact and add them as the header gains usable space. */
+@container site-header (min-width: 15rem) {
+  .code-pill { display: inline-flex; }
+}
+
+@container site-header (min-width: 21rem) {
+  .code-pill [data-visit-code] { display: inline; }
+}
+
+@container site-header (min-width: 28rem) {
+  .nav-actions .nav-download { display: inline-flex; }
+}
+
+@container site-header (min-width: 36rem) {
+  .mobile-drawer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container site-header (min-width: 42rem) {
+  .navbar-inner { padding-inline: 14px; gap: 12px; }
+  .nav-actions { gap: 10px; }
+  .nav-actions .nav-web { display: inline-flex; }
+  .code-pill-label { display: inline; }
+}
+
+@container site-header (min-width: 76rem) {
+  .nav-links { display: flex; gap: 16px; }
+  .menu-toggle, .mobile-drawer { display: none; }
 }
