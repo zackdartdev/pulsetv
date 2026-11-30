@@ -163,6 +163,28 @@
     }
   };
 
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const entranceCurve = "cubic-bezier(.2,.75,.17,1)";
+  const interactionAnimations = new WeakMap();
+  const runningInteractions = new Set();
+
+  function animateInteraction(element, keyframes, duration = 260) {
+    interactionAnimations.get(element)?.cancel();
+    if (motionPreference.matches || !element.animate) return;
+
+    const animation = element.animate(keyframes, { duration, easing: entranceCurve });
+    interactionAnimations.set(element, animation);
+    runningInteractions.add(animation);
+    animation.finished.then(
+      () => runningInteractions.delete(animation),
+      () => runningInteractions.delete(animation)
+    );
+  }
+
+  motionPreference.addEventListener("change", () => {
+    if (motionPreference.matches) runningInteractions.forEach((animation) => animation.cancel());
+  });
+
   const toastEl = document.getElementById("toast");
   const toastText = document.getElementById("toastText");
   let toastTimer = null;
@@ -171,6 +193,10 @@
     if (!toastEl || !toastText) return;
     toastText.textContent = msg;
     toastEl.hidden = false;
+    animateInteraction(toastEl, [
+      { opacity: .35, translate: "0 8px" },
+      { opacity: 1, translate: "0 0" }
+    ], 220);
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2800);
   }
@@ -281,21 +307,33 @@
 
   const menuToggle = document.getElementById("menuToggle");
   const mobileDrawer = document.getElementById("mobileDrawer");
-  if (menuToggle && mobileDrawer) {
-    menuToggle.addEventListener("click", () => {
-      const open = !mobileDrawer.hidden;
-      mobileDrawer.hidden = open;
-      menuToggle.setAttribute("aria-expanded", String(!open));
-    });
-    mobileDrawer.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        mobileDrawer.hidden = true;
-        menuToggle.setAttribute("aria-expanded", "false");
-      });
-    });
+  const compactNav = window.matchMedia("(max-width: 1120px)");
+  function setMenu(open) {
+    mobileDrawer.hidden = !open;
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+    if (open) {
+      animateInteraction(mobileDrawer, [
+        { opacity: .65, translate: "0 -8px", scale: ".985" },
+        { opacity: 1, translate: "0 0", scale: "1" }
+      ], 240);
+    }
   }
 
-  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  menuToggle.addEventListener("click", () => setMenu(mobileDrawer.hidden));
+  mobileDrawer.addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (!link) return;
+    setMenu(false);
+    if (link.hash) document.getElementById(link.hash.slice(1))?.focus({ preventScroll: true });
+  });
+  compactNav.addEventListener("change", () => setMenu(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || mobileDrawer.hidden) return;
+    setMenu(false);
+    menuToggle.focus();
+  });
+
   const previewRequests = new WeakMap();
   const previewAnimations = new WeakMap();
 
@@ -603,13 +641,10 @@
       });
       if (ytMiniUi.dataset.mode !== mode) {
         ytMiniUi.dataset.mode = mode;
-        if (!motionPreference.matches && ytMiniUi.animate) {
-          ytMiniUi.getAnimations().forEach((animation) => animation.cancel());
-          ytMiniUi.animate([
-            { transform: "scale(.965) translateY(5px)", opacity: .68 },
-            { transform: "none", opacity: 1 }
-          ], { duration: 380, easing: "cubic-bezier(.2,.75,.17,1)" });
-        }
+        animateInteraction(ytMiniUi, [
+          { scale: ".975", translate: "0 5px", opacity: .78 },
+          { scale: "1", translate: "0 0", opacity: 1 }
+        ], 320);
       }
       if (mode === "tv") {
         if (ytStep2Title) ytStep2Title.textContent = "Abra o menu lateral da TV";
@@ -623,6 +658,8 @@
     });
   });
 
+  const dlBody = document.querySelector(".dl-body");
+  const qrCard = document.querySelector(".qr-card");
   const dlBadge = document.getElementById("dlBadge");
   const dlSize = document.getElementById("dlSize");
   const dlTitle = document.getElementById("dlTitle");
@@ -675,11 +712,19 @@
   }
 
   document.querySelectorAll(".dl-tab").forEach((tab) => {
-    tab.addEventListener("click", () => selectPlatform(tab.dataset.platform));
+    tab.addEventListener("click", () => {
+      if (tab.getAttribute("aria-pressed") === "true") return;
+      selectPlatform(tab.dataset.platform);
+      animateInteraction(dlBody, [
+        { opacity: .78, translate: "0 7px" },
+        { opacity: 1, translate: "0 0" }
+      ], 300);
+    });
   });
 
   qrPills.forEach((pill) => {
     pill.addEventListener("click", () => {
+      if (pill.getAttribute("aria-pressed") === "true") return;
       qrPills.forEach((option) => {
         option.classList.toggle("is-active", option === pill);
         option.setAttribute("aria-pressed", String(option === pill));
@@ -687,11 +732,16 @@
       if (dlQrImg) dlQrImg.src = pill.dataset.qr;
       if (dlQrTitle) dlQrTitle.textContent = pill.dataset.qrTitle;
       if (dlQrSub) dlQrSub.textContent = pill.dataset.qrSub;
+      animateInteraction(qrCard, [
+        { opacity: .78, scale: ".98" },
+        { opacity: 1, scale: "1" }
+      ], 240);
     });
   });
 
   document.querySelectorAll(".spotlight-card").forEach((card) => {
     card.addEventListener("pointermove", (e) => {
+      if (!finePointer.matches || motionPreference.matches) return;
       const rect = card.getBoundingClientRect();
       card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
       card.style.setProperty("--my", `${e.clientY - rect.top}px`);
@@ -700,30 +750,79 @@
 
   document.querySelectorAll(".faq-item").forEach((item) => {
     const btn = item.querySelector(".faq-q");
-    const ans = item.querySelector(".faq-a");
+    const ans = item.querySelector(".faq-answer");
     if (!btn || !ans) return;
     btn.addEventListener("click", () => {
-      const willOpen = ans.hidden;
-      ans.hidden = !willOpen;
+      const willOpen = ans.inert;
+      ans.inert = !willOpen;
       item.classList.toggle("is-open", willOpen);
       btn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        animateInteraction(ans, [
+          { clipPath: "inset(0 0 32% 0)", opacity: .78, translate: "0 -4px" },
+          { clipPath: "inset(0)", opacity: 1, translate: "0 0" }
+        ], 240);
+      }
     });
   });
 
   if ("IntersectionObserver" in window) {
-    const previousPositions = new WeakMap();
+    const revealTargets = document.querySelectorAll(".reveal");
+    const entrySides = new WeakMap();
+    const seen = new WeakSet();
+    const activeReveals = new WeakMap();
+
+    // Rearm only beyond the travel distance. An animated edge can cross the
+    // viewport boundary again, but it cannot start a second reveal there.
+    const clearObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) continue;
+        entrySides.set(entry.target, entry.boundingClientRect.top < 0 ? -1 : 1);
+      }
+    }, { rootMargin: "64px 0px" });
+
     const revealObserver = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        const direction = previousPositions.get(entry.target);
-        if (!entry.isIntersecting) {
-          previousPositions.set(entry.target, entry.boundingClientRect.top < 0 ? "above" : "below");
-          entry.target.classList.remove("is-visible", "reveal-from-above");
-        } else if (direction && !motionPreference.matches) {
-          entry.target.classList.toggle("reveal-from-above", direction === "above");
-          entry.target.classList.add("is-visible");
+        const element = entry.target;
+        if (!seen.has(element)) {
+          seen.add(element);
+          if (!entry.isIntersecting) {
+            entrySides.set(element, entry.boundingClientRect.top < 0 ? -1 : 1);
+          }
+        }
+        if (!entry.isIntersecting) continue;
+        const side = entrySides.get(element);
+        entrySides.delete(element);
+        if (!side || motionPreference.matches || element.contains(document.activeElement)) continue;
+
+        activeReveals.get(element)?.cancel();
+        const animation = element.animate([
+          { opacity: .86, transform: "translateY(" + (side * 16) + "px)" },
+          { opacity: 1, transform: "none" }
+        ], { duration: 400, easing: entranceCurve });
+        activeReveals.set(element, animation);
+      }
+    });
+
+    function observeReveals() {
+      for (const element of revealTargets) {
+        entrySides.delete(element);
+        seen.delete(element);
+        activeReveals.get(element)?.cancel();
+        if (!motionPreference.matches && element.animate) {
+          clearObserver.observe(element);
+          revealObserver.observe(element);
+        } else {
+          clearObserver.unobserve(element);
+          revealObserver.unobserve(element);
         }
       }
-    }, { rootMargin: "-7% 0px -7% 0px" });
-    document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
+    }
+    document.addEventListener("focusin", (event) => {
+      const element = event.target.closest(".reveal");
+      if (element) activeReveals.get(element)?.cancel();
+    });
+    motionPreference.addEventListener("change", observeReveals);
+    observeReveals();
   }
 })();

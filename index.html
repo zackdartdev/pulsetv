@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/icons/icon-pulsetv.png">
   <link rel="preload" href="app/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="app/fonts/manrope.css">
-  <link rel="stylesheet" href="css/style.css?v=cinema-motion">
+  <link rel="stylesheet" href="css/style.css?v=motion-tablet">
 </head>
 <body>
   <!-- Fundo cinematográfico Pulse Prism -->
@@ -190,7 +190,7 @@
     </section>
 
     <!-- ==================== TODAS AS PLATAFORMAS DE STREAMING ==================== -->
-    <section class="section" id="streamings">
+    <section class="section" id="streamings" tabindex="-1">
       <div class="container">
         <div class="section-head reveal">
           <span class="kicker mono">O QUE VOCÊ ASSISTE</span>
@@ -200,7 +200,7 @@
           </p>
         </div>
 
-        <div class="content-modes" aria-label="O que assistir">
+        <div class="content-modes reveal" aria-label="O que assistir">
           <a href="#telas-reais" data-showcase-link="1">Filmes</a>
           <a href="#telas-reais" data-showcase-link="3">Séries</a>
           <a href="#telas-reais" data-showcase-link="4">Animes e infantil</a>
@@ -249,7 +249,7 @@
           </p>
         </div>
 
-        <div class="showcase-shell glass-panel reveal">
+        <div class="showcase-shell glass-panel">
           <div class="showcase-tabs" role="group" aria-label="Telas reais do PulseTV">
             <button type="button" class="showcase-tab is-active" aria-pressed="true" data-index="0">
               <span class="tab-num mono">01</span>
@@ -281,7 +281,7 @@
             </button>
           </div>
 
-          <div class="showcase-stage">
+          <div class="showcase-stage reveal">
             <div class="showcase-ambilight" id="showcaseAmbilight" aria-hidden="true"></div>
             <figure class="showcase-figure">
               <div class="tv-bezel tv-bezel-showcase">
@@ -313,9 +313,9 @@
           </div>
 
           <div class="screens-mosaic" aria-label="Galeria de telas reais do PulseTV">
-            <button type="button" class="mosaic-card glass-card" data-mosaic-index="1">
+            <button type="button" class="mosaic-card glass-card reveal" data-mosaic-index="1">
               <div class="mosaic-media">
-                <img src="assets/screens/filmes-grade.png" alt="Lista de filmes no PulseTV" loading="lazy">
+                <img src="assets/screens/filmes-grade.png" width="1024" height="640" alt="Lista de filmes no PulseTV" loading="lazy">
               </div>
               <div class="mosaic-meta">
                 <span class="mono mosaic-tag">FILMES E FILTROS</span>
@@ -323,9 +323,9 @@
               </div>
             </button>
 
-            <button type="button" class="mosaic-card glass-card" data-mosaic-index="2">
+            <button type="button" class="mosaic-card glass-card reveal" data-mosaic-index="2">
               <div class="mosaic-media">
-                <img src="assets/screens/perfis-netflix.png" alt="Tela Quem está assistindo? com avatares no PulseTV" loading="lazy">
+                <img src="assets/screens/perfis-netflix.png" width="1024" height="640" alt="Tela Quem está assistindo? com avatares no PulseTV" loading="lazy">
               </div>
               <div class="mosaic-meta">
                 <span class="mono mosaic-tag">QUEM ESTÁ ASSISTINDO?</span>
@@ -333,9 +333,9 @@
               </div>
             </button>
 
-            <button type="button" class="mosaic-card glass-card" data-mosaic-index="3">
+            <button type="button" class="mosaic-card glass-card reveal" data-mosaic-index="3">
               <div class="mosaic-media">
-                <img src="assets/screens/series.png" alt="Tela de Séries em alta no PulseTV" loading="lazy">
+                <img src="assets/screens/series.png" width="1024" height="640" alt="Tela de Séries em alta no PulseTV" loading="lazy">
               </div>
               <div class="mosaic-meta">
                 <span class="mono mosaic-tag">SÉRIES</span>
@@ -343,9 +343,9 @@
               </div>
             </button>
 
-            <button type="button" class="mosaic-card glass-card" data-mosaic-index="4">
+            <button type="button" class="mosaic-card glass-card reveal" data-mosaic-index="4">
               <div class="mosaic-media">
-                <img src="assets/screens/desenhos.png" alt="Animes Dublados PT-BR e Desenhos no PulseTV" loading="lazy">
+                <img src="assets/screens/desenhos.png" width="1024" height="640" alt="Animes Dublados PT-BR e Desenhos no PulseTV" loading="lazy">
               </div>
               <div class="mosaic-meta">
                 <span class="mono mosaic-tag">ANIMES &amp; KIDS</span>
@@ -353,9 +353,9 @@
               </div>
             </button>
 
-            <button type="button" class="mosaic-card glass-card" data-mosaic-index="5">
+            <button type="button" class="mosaic-card glass-card reveal" data-mosaic-index="5">
               <div class="mosaic-media">
-                <img src="assets/screens/login-auth.png" alt="Tela de login por código no PulseTV" loading="lazy">
+                <img src="assets/screens/login-auth.png" width="1024" height="576" alt="Tela de login por código no PulseTV" loading="lazy">
               </div>
               <div class="mosaic-meta">
                 <span class="mono mosaic-tag">LOGIN PROTEGIDO</span>
@@ -363,9 +363,9 @@
               </div>
             </button>
 
-            <button type="button" class="mosaic-card glass-card" data-mosaic-index="6">
+            <button type="button" class="mosaic-card glass-card reveal" data-mosaic-index="6">
               <div class="mosaic-media">
-                <img src="assets/screens/detalhes.png" alt="Tela de detalhes de filme com sinopse PT-BR no PulseTV" loading="lazy">
+                <img src="assets/screens/detalhes.png" width="1024" height="576" alt="Tela de detalhes de filme com sinopse PT-BR no PulseTV" loading="lazy">
               </div>
               <div class="mosaic-meta">
                 <span class="mono mosaic-tag">DETALHES DO TÍTULO</span>
@@ -378,12 +378,12 @@
     </section>
 
     <!-- ==================== YOUTUBE INCLUSO ==================== -->
-    <section class="section" id="youtube">
+    <section class="section" id="youtube" tabindex="-1">
       <div class="container">
-        <div class="yt-showcase glass-panel reveal">
+        <div class="yt-showcase glass-panel">
           <div class="yt-glow" aria-hidden="true"></div>
           <div class="yt-grid">
-            <div class="yt-copy">
+            <div class="yt-copy reveal">
               <div class="yt-badge">
                 <svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M21.8 8.001a2.75 2.75 0 0 0-1.94-1.94C18.14 5.6 12 5.6 12 5.6s-6.14 0-7.86.46A2.75 2.75 0 0 0 2.2 8.001C1.74 9.72 1.74 12 1.74 12s0 2.28.46 3.999a2.75 2.75 0 0 0 1.94 1.94C5.86 18.4 12 18.4 12 18.4s6.14 0 7.86-.46a2.75 2.75 0 0 0 1.94-1.94C22.26 14.28 22.26 12 22.26 12s0-2.28-.46-3.999ZM9.9 14.9V9.1l5.2 2.9-5.2 2.9Z"/>
@@ -430,7 +430,7 @@
             </div>
 
             <!-- Guia Interativo de Acesso ao YouTube -->
-            <div class="yt-guide glass-card">
+            <div class="yt-guide glass-card reveal">
               <div class="yt-guide-head">
                 <div>
                   <h3>Onde abrir o YouTube</h3>
@@ -491,7 +491,7 @@
     </section>
 
     <!-- ==================== BENTO GRID — TODAS AS FUNÇÕES ==================== -->
-    <section class="section" id="funcoes">
+    <section class="section" id="funcoes" tabindex="-1">
       <div class="container">
         <div class="section-head reveal">
           <span class="kicker mono">ARQUITETURA PULSETV v3.0</span>
@@ -598,7 +598,7 @@
     </section>
 
     <!-- ==================== DISPONIBILIDADE & CHEGANDO EM BREVE ==================== -->
-    <section class="section" id="dispositivos">
+    <section class="section" id="dispositivos" tabindex="-1">
       <div class="container">
         <div class="section-head reveal">
           <span class="kicker mono">MULTIPLATAFORMA REAL</span>
@@ -608,8 +608,8 @@
           </p>
         </div>
 
-        <div class="devices-grid reveal">
-          <article class="glass-card device-card">
+        <div class="devices-grid">
+          <article class="glass-card device-card reveal">
             <div class="device-top">
               <span class="status-pill status-live">● Disponível · v3.0.0</span>
               <span class="mono device-arch">APK</span>
@@ -618,7 +618,7 @@
             <p>Layout mobile 100% adaptado sem vazamentos, barra inferior de 5 abas, toque duplo ±15s e YouTube sem anúncios.</p>
           </article>
 
-          <article class="glass-card device-card">
+          <article class="glass-card device-card reveal">
             <div class="device-top">
               <span class="status-pill status-live">● Disponível · v3.0.0</span>
               <span class="mono device-arch">TV</span>
@@ -627,7 +627,7 @@
             <p>Navegue pelo menu lateral com o controle remoto.</p>
           </article>
 
-          <article class="glass-card device-card">
+          <article class="glass-card device-card reveal">
             <div class="device-top">
               <span class="status-pill status-live">● Disponível · v3.0.0</span>
               <span class="mono device-arch">32-bit</span>
@@ -636,7 +636,7 @@
             <p>Baixe a versão para Fire TV Stick e assista na TV.</p>
           </article>
 
-          <article class="glass-card device-card">
+          <article class="glass-card device-card reveal">
             <div class="device-top">
               <span class="status-pill status-live">● Disponível · v3.0.0</span>
               <span class="mono device-arch">Win7–11</span>
@@ -645,7 +645,7 @@
             <p>Janela nativa dedicada com instalador em 1 clique e versões portáteis 32 e 64 bits.</p>
           </article>
 
-          <article class="glass-card device-card">
+          <article class="glass-card device-card reveal">
             <div class="device-top">
               <span class="status-pill status-live">● Disponível · v3.0.0</span>
               <span class="mono device-arch">iOS</span>
@@ -690,7 +690,7 @@
     </section>
 
     <!-- ==================== CENTRAL DE DOWNLOAD, QR CODE E ACESSO ==================== -->
-    <section class="section" id="baixar">
+    <section class="section" id="baixar" tabindex="-1">
       <div class="container">
         <div class="section-head reveal">
           <span class="kicker mono">BAIXE AGORA &amp; COMECE EM SEGUNDOS</span>
@@ -700,8 +700,8 @@
           </p>
         </div>
 
-        <div class="download-layout reveal">
-          <aside class="glass-panel ticket-panel">
+        <div class="download-layout">
+          <aside class="glass-panel ticket-panel reveal">
             <div class="ticket-glow" aria-hidden="true"></div>
             <span class="ticket-kicker mono">PASSE DE ACESSO EXCLUSIVO</span>
             <h3>Entre usando este código</h3>
@@ -721,14 +721,14 @@
             </div>
 
             <div class="ticket-preview">
-              <img src="assets/screens/perfis-netflix.png" alt="Tela de perfis após o login no PulseTV" loading="lazy">
+              <img src="assets/screens/perfis-netflix.png" width="1024" height="640" alt="Tela de perfis após o login no PulseTV" loading="lazy">
               <span>Escolha seu perfil depois de entrar</span>
             </div>
 
             <div class="ticket-steps">
               <div class="t-step">
                 <span class="t-num mono">01</span>
-                <span>Baixe e instale o PulseTV v3.0.0 no seu aparelho ao lado.</span>
+                <span>Baixe e instale o PulseTV no seu aparelho.</span>
               </div>
               <div class="t-step">
                 <span class="t-num mono">02</span>
@@ -741,7 +741,7 @@
             </div>
           </aside>
 
-          <div class="glass-panel dl-panel">
+          <div class="glass-panel dl-panel reveal">
             <div class="dl-tabs" role="group" aria-label="Escolha o aparelho para baixar">
               <button type="button" class="dl-tab is-active" aria-pressed="true" data-platform="android">Android Celular</button>
               <button type="button" class="dl-tab" aria-pressed="false" data-platform="firestick">Fire TV Stick</button>
@@ -757,7 +757,7 @@
                   <span class="mono dl-size" id="dlSize">APK Universal</span>
                 </div>
 
-                <h3 id="dlTitle">PulseTV para Celular &amp; Tablet Android</h3>
+                <h3 id="dlTitle" aria-live="polite">PulseTV para Celular &amp; Tablet Android</h3>
                 <p class="dl-desc" id="dlDesc">
                   Baixe direto no celular ou aponte a câmera para o QR Code ao lado. Interface mobile 100% responsiva sem vazamentos.
                 </p>
@@ -814,51 +814,59 @@
     </section>
 
     <!-- ==================== FAQ E APOIO VIA PIX ==================== -->
-    <section class="section" id="faq">
+    <section class="section" id="faq" tabindex="-1">
       <div class="container faq-container">
         <div class="section-head reveal">
           <span class="kicker mono">DÚVIDAS RÁPIDAS</span>
           <h2>Perguntas frequentes</h2>
         </div>
 
-        <div class="faq-list reveal">
-          <div class="faq-item glass-card">
+        <div class="faq-list">
+          <div class="faq-item glass-card reveal">
             <button type="button" class="faq-q" aria-expanded="false">
               <span>Como funciona o código de acesso?</span>
               <span class="faq-icon" aria-hidden="true">+</span>
             </button>
-            <div class="faq-a" hidden>
-              <p>O site gera um código na sua primeira visita e recupera o mesmo quando você volta neste navegador. Use o código na tela de login do PulseTV em até três dispositivos. Códigos já emitidos também continuam válidos.</p>
+            <div class="faq-answer" inert>
+              <div class="faq-a">
+                <p>O site gera um código na sua primeira visita e recupera o mesmo quando você volta neste navegador. Use o código na tela de login do PulseTV em até três dispositivos. Códigos já emitidos também continuam válidos.</p>
+              </div>
             </div>
           </div>
 
-          <div class="faq-item glass-card">
+          <div class="faq-item glass-card reveal">
             <button type="button" class="faq-q" aria-expanded="false">
               <span>Como funcionam os novos Perfis pessoais?</span>
               <span class="faq-icon" aria-hidden="true">+</span>
             </button>
-            <div class="faq-a" hidden>
-              <p>Logo após o login (e sempre que tocar no seu perfil no topo), aparece a tela <strong>“Quem está assistindo?”</strong>. Você pode criar até 6 perfis personalizados, ativar o Modo Infantil ou proteger perfis adultos com PIN de 4 dígitos.</p>
+            <div class="faq-answer" inert>
+              <div class="faq-a">
+                <p>Logo após o login (e sempre que tocar no seu perfil no topo), aparece a tela <strong>“Quem está assistindo?”</strong>. Você pode criar até 6 perfis personalizados, ativar o Modo Infantil ou proteger perfis adultos com PIN de 4 dígitos.</p>
+              </div>
             </div>
           </div>
 
-          <div class="faq-item glass-card">
+          <div class="faq-item glass-card reveal">
             <button type="button" class="faq-q" aria-expanded="false">
               <span>O YouTube dentro do PulseTV realmente não tem anúncios?</span>
               <span class="faq-icon" aria-hidden="true">+</span>
             </button>
-            <div class="faq-a" hidden>
-              <p>Sim. O YouTube está incluso no PulseTV e fica oculto no perfil infantil.</p>
+            <div class="faq-answer" inert>
+              <div class="faq-a">
+                <p>Sim. O YouTube está incluso no PulseTV e fica oculto no perfil infantil.</p>
+              </div>
             </div>
           </div>
 
-          <div class="faq-item glass-card">
+          <div class="faq-item glass-card reveal">
             <button type="button" class="faq-q" aria-expanded="false">
               <span>O APK fica bem ajustado na tela de celulares Android?</span>
               <span class="faq-icon" aria-hidden="true">+</span>
             </button>
-            <div class="faq-a" hidden>
-              <p>Sim! Na versão 3.0.0 toda a interface mobile foi desenhada sob medida com barra de navegação inferior fixa, grade responsiva de 3 colunas e proteção total contra qualquer corte ou vazamento lateral.</p>
+            <div class="faq-answer" inert>
+              <div class="faq-a">
+                <p>Sim! Na versão 3.0.0 toda a interface mobile foi desenhada sob medida com barra de navegação inferior fixa, grade responsiva de 3 colunas e proteção total contra qualquer corte ou vazamento lateral.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -902,7 +910,7 @@
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
+    <div class="container footer-inner reveal">
       <div class="footer-brand">
         <img src="assets/icons/favicon.svg" alt="" width="28" height="28">
         <div>
@@ -942,6 +950,6 @@
 
   <script src="js/bytepass.js"></script>
   <script src="app/catalog_seed.js"></script>
-  <script src="js/app.js?v=cinema-motion"></script>
+  <script src="js/app.js?v=motion-tablet"></script>
 </body>
 </html>
