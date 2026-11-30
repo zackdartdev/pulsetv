@@ -8,52 +8,38 @@
   const SCREENS = [
     {
       src: "assets/screens/inicio.png",
-      badge: "TELA REAL 01 / 07",
-      title: "Início & Destaques Cinematográficos",
-      desc: "Sidebar espacial em vidro líquido, busca com equalizador animado, destaque 4K e fileira Continuar Assistindo com barra vermelha.",
-      glow: "radial-gradient(circle, rgba(229,9,20,0.52) 0%, rgba(255,255,255,0.14) 55%, transparent 80%)"
+      title: "Início e destaques",
+      desc: "Veja o que está em destaque e retome seus filmes e séries em Continuar Assistindo."
     },
     {
       src: "assets/screens/filmes-grade.png",
-      badge: "TELA REAL 02 / 07",
-      title: "Filmes · Catálogo Expandido & Filtros",
-      desc: "Centenas de filmes com filtros de gênero, selos 4K/PT-BR e paginação incremental instantânea sem voltar ao topo.",
-      glow: "radial-gradient(circle, rgba(255,36,56,0.5) 0%, rgba(229,9,20,0.2) 55%, transparent 80%)"
+      title: "Filmes",
+      desc: "Explore os filmes por gênero para escolher o que assistir."
     },
     {
       src: "assets/screens/perfis-netflix.png",
-      badge: "TELA REAL 03 / 07",
-      title: "Quem está assistindo? · Perfis Estilo Netflix",
-      desc: "Até 6 perfis individuais com avatares ilustrados, gerenciador integrado, proteção por PIN e Modo Infantil seguro.",
-      glow: "radial-gradient(circle, rgba(229,9,20,0.52) 0%, rgba(185,28,28,0.25) 55%, transparent 80%)"
+      title: "Perfis",
+      desc: "Cada pessoa pode ter sua lista e seu progresso. Proteja perfis com PIN ou configure o modo infantil."
     },
     {
       src: "assets/screens/series.png",
-      badge: "TELA REAL 04 / 07",
-      title: "Séries · Temporadas & Em Alta",
-      desc: "The Witcher, Peaky Blinders, Round 6, Ruptura e centenas de séries com botão Pular Abertura no player.",
-      glow: "radial-gradient(circle, rgba(255,255,255,0.28) 0%, rgba(229,9,20,0.34) 55%, transparent 80%)"
+      title: "Séries",
+      desc: "Encontre suas séries e navegue pelas temporadas."
     },
     {
       src: "assets/screens/desenhos.png",
-      badge: "TELA REAL 05 / 07",
-      title: "Animes Dublados PT-BR & Kids",
-      desc: "One Piece, Solo Leveling, Dan Da Dan, Attack on Titan e animações com áudio dublado em português em 1º lugar.",
-      glow: "radial-gradient(circle, rgba(255,36,56,0.48) 0%, rgba(251,146,60,0.22) 55%, transparent 80%)"
+      title: "Animes e infantil",
+      desc: "Explore animes e desenhos e encontre opções dubladas em português."
     },
     {
       src: "assets/screens/login-auth.png",
-      badge: "TELA REAL 06 / 07",
-      title: "Tela de login por código",
-      desc: "Autenticação exclusiva validada por hash SHA-256 para garantir acesso somente com o código autorizado.",
-      glow: "radial-gradient(circle, rgba(229,9,20,0.55) 0%, rgba(255,255,255,0.12) 55%, transparent 80%)"
+      title: "Login",
+      desc: "Use seu código de acesso para entrar no PulseTV."
     },
     {
       src: "assets/screens/detalhes.png",
-      badge: "TELA REAL 07 / 07",
-      title: "Detalhes 4K, Sinopse PT-BR & Fast-Path",
-      desc: "Sinopse, elenco e seleção de fontes de reprodução.",
-      glow: "radial-gradient(circle, rgba(229,9,20,0.48) 0%, rgba(255,255,255,0.16) 55%, transparent 80%)"
+      title: "Detalhes",
+      desc: "Confira a sinopse e escolha o episódio que quer assistir."
     }
   ];
 
@@ -61,14 +47,14 @@
 
   const DOWNLOADS = {
     android: {
-      badge: "● Versão 3.0.0",
-      size: "APK Universal · Mobile & TV",
-      title: "PulseTV para Celular & Tablet Android",
-      desc: "Baixe direto no celular ou aponte a câmera para o QR Code ao lado. Layout mobile 100% adaptado sem vazamentos.",
+      badge: "Versão 3.0.0",
+      size: "APK Universal",
+      title: "PulseTV para celular e tablet Android",
+      desc: "Baixe no aparelho ou leia o QR Code com a câmera do celular.",
       mainUrl: `${REL}/PulseTV-Android.apk`,
       mainLabel: "Baixar PulseTV Android (.apk)",
       variants: [
-        { label: "ARM64 Leve (64-bit)", url: `${REL}/PulseTV-3.0.0-ARM64.apk` }
+        { label: "ARM64 (64 bits)", url: `${REL}/PulseTV-3.0.0-ARM64.apk` }
       ],
       steps: [
         "Aponte a câmera do celular para o QR Code ou toque em <strong>Baixar PulseTV Android</strong>.",
@@ -77,14 +63,14 @@
       ],
       qr: "assets/qr/qr-android.svg",
       qrTitle: "Aponte a câmera do celular",
-      qrSub: "Baixa o instalador oficial v3.0.0 direto no telefone.",
+      qrSub: "Abre o download no celular.",
       showQrSwitch: true
     },
     firestick: {
-      badge: "● Versão 3.0.0",
-      size: "APK 32 bits Leve · Fire OS",
+      badge: "Versão 3.0.0",
+      size: "APK · 32 bits",
       title: "PulseTV para Amazon Fire TV Stick",
-      desc: "Compilação leve 32-bit feita sob medida para rodar a 60 fps no Fire Stick com motor Fast-Path sem delay.",
+      desc: "Baixe a versão para Fire TV Stick.",
       mainUrl: `${REL}/PulseTV-3.0.0-FireStick.apk`,
       mainLabel: "Baixar versão Fire Stick (.apk)",
       variants: [
@@ -96,15 +82,15 @@
         `Escaneie o QR Code ao lado e faça login com seu código de acesso.`
       ],
       qr: "assets/qr/qr-firestick.svg",
-      qrTitle: "QR Code · Fire TV Stick (32-bit)",
+      qrTitle: "QR Code · Fire TV Stick",
       qrSub: "Link direto da versão leve 32 bits para Fire Stick.",
       showQrSwitch: false
     },
     androidtv: {
-      badge: "● Versão 3.0.0",
-      size: "APK TV Universal · Leanback",
+      badge: "Versão 3.0.0",
+      size: "APK para TV",
       title: "PulseTV para Android TV & Google TV",
-      desc: "Sidebar espacial feita para o controle remoto com foco O(1) instantâneo, banner nativo na Home da TV e 4K PT-BR.",
+      desc: "Use o controle remoto para navegar no PulseTV na sua TV.",
       mainUrl: `${REL}/PulseTV-Android.apk`,
       mainLabel: "Baixar para Android TV (.apk)",
       variants: [
@@ -121,10 +107,10 @@
       showQrSwitch: false
     },
     windows: {
-      badge: "● Versão 3.0.0",
+      badge: "Versão 3.0.0",
       size: "Instalador Windows · 7 ao 11",
       title: "PulseTV para Windows (7 ao 11)",
-      desc: "Aplicativo nativo com janela cinema dedicada sem barras de navegador, compatível do Windows 7 ao Windows 11.",
+      desc: "Escolha o instalador ou uma das versões portáteis para Windows.",
       mainUrl: `${REL}/Instalar-PulseTV-3.0.0.exe`,
       mainLabel: "Baixar Instalador Windows (.exe)",
       variants: [
@@ -142,10 +128,10 @@
       showQrSwitch: false
     },
     iphone: {
-      badge: "● Versão 3.0.0",
-      size: "Perfil iOS WebClip + WebApp",
+      badge: "Versão 3.0.0",
+      size: "Perfil para iPhone",
       title: "PulseTV para iPhone (iOS)",
-      desc: "Visual Spatial Glass para iPhone, barra inferior otimizada e instalação direta na Tela de Início.",
+      desc: "Abra no Safari ou adicione o PulseTV à sua Tela de Início.",
       mainUrl: `${REL}/PulseTV-3.0.0-iPhone.mobileconfig`,
       mainLabel: "Baixar Perfil PulseTV iPhone",
       variants: [
@@ -277,19 +263,25 @@
 
   const menuToggle = document.getElementById("menuToggle");
   const mobileDrawer = document.getElementById("mobileDrawer");
-  if (menuToggle && mobileDrawer) {
-    menuToggle.addEventListener("click", () => {
-      const open = !mobileDrawer.hidden;
-      mobileDrawer.hidden = open;
-      menuToggle.setAttribute("aria-expanded", String(!open));
-    });
-    mobileDrawer.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        mobileDrawer.hidden = true;
-        menuToggle.setAttribute("aria-expanded", "false");
-      });
-    });
+
+  function setMenu(open) {
+    mobileDrawer.hidden = !open;
+    menuToggle.setAttribute("aria-expanded", String(open));
   }
+
+  menuToggle.addEventListener("click", () => setMenu(mobileDrawer.hidden));
+  mobileDrawer.addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (!link) return;
+    setMenu(false);
+    if (link.hash) document.getElementById(link.hash.slice(1))?.focus({ preventScroll: true });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || mobileDrawer.hidden) return;
+    setMenu(false);
+    menuToggle.focus();
+  });
+  window.matchMedia("(max-width: 53rem)").addEventListener("change", () => setMenu(false));
 
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   const previewRequests = new WeakMap();
@@ -301,6 +293,8 @@
     previewRequests.set(target, request);
     request.onload = () => {
       if (previewRequests.get(target) !== request) return;
+      target.width = request.naturalWidth;
+      target.height = request.naturalHeight;
       target.src = src;
       target.alt = alt;
       previewAnimations.get(target)?.cancel();
@@ -315,44 +309,35 @@
   }
 
   const heroPreviewImg = document.getElementById("heroPreviewImg");
-  const heroAmbilight = document.getElementById("heroAmbilight");
   const heroControls = document.querySelectorAll("[data-hero-screen]");
   heroControls.forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.getAttribute("aria-pressed") === "true") return;
       heroControls.forEach((control) => {
-        control.classList.toggle("is-active", control === btn);
         control.setAttribute("aria-pressed", String(control === btn));
       });
       const screen = SCREENS.find((entry) => entry.src === btn.dataset.heroScreen);
-      if (screen && heroAmbilight) heroAmbilight.style.background = screen.glow;
-      updatePreview(heroPreviewImg, btn.dataset.heroScreen, btn.textContent.trim() + " — tela do PulseTV");
+      updatePreview(heroPreviewImg, btn.dataset.heroScreen, screen.title + " — tela do PulseTV");
     });
   });
 
   let currentScreen = 0;
   const showcaseImg = document.getElementById("showcaseImg");
-  const showcaseBadge = document.getElementById("showcaseBadge");
   const showcaseTitle = document.getElementById("showcaseTitle");
   const showcaseDesc = document.getElementById("showcaseDesc");
-  const showcaseAmbilight = document.getElementById("showcaseAmbilight");
   const showcaseTabs = document.querySelectorAll(".showcase-tab");
-  const mosaicCards = document.querySelectorAll("[data-mosaic-index]");
 
   function setScreen(index) {
     const idx = ((index % SCREENS.length) + SCREENS.length) % SCREENS.length;
     currentScreen = idx;
     const item = SCREENS[idx];
     updatePreview(showcaseImg, item.src, item.title + " — tela do PulseTV");
-    if (showcaseBadge) showcaseBadge.textContent = item.badge;
     if (showcaseTitle) showcaseTitle.textContent = item.title;
     if (showcaseDesc) showcaseDesc.textContent = item.desc;
-    if (showcaseAmbilight) showcaseAmbilight.style.background = item.glow;
 
     showcaseTabs.forEach((t, i) => {
       const active = i === idx;
-      t.classList.toggle("is-active", active);
-      t.setAttribute("aria-selected", String(active));
+      t.setAttribute("aria-pressed", String(active));
     });
   }
 
@@ -377,58 +362,41 @@
     if (lightboxCaption) lightboxCaption.textContent = `${item.title} — ${item.desc}`;
   }
 
-  function openLightbox() {
-    if (!lightbox) return;
+  openLightboxBtn.addEventListener("click", () => {
     updateLightbox();
-    lightbox.hidden = false;
+    lightbox.showModal();
     document.body.style.overflow = "hidden";
-  }
-
-  function closeLightbox() {
-    if (!lightbox) return;
-    lightbox.hidden = true;
+  });
+  lightbox.addEventListener("close", () => {
     document.body.style.overflow = "";
+    openLightboxBtn.focus();
+  });
+  lightboxClose.addEventListener("click", () => lightbox.close());
+  lightbox.addEventListener("click", (event) => {
+    if (event.target === lightbox) lightbox.close();
+  });
+
+  function moveLightbox(offset) {
+    setScreen(currentScreen + offset);
+    updateLightbox();
   }
 
-  if (openLightboxBtn) openLightboxBtn.addEventListener("click", openLightbox);
-  if (showcaseImg) showcaseImg.addEventListener("click", openLightbox);
-  mosaicCards.forEach((card) => {
-    card.addEventListener("click", () => {
-      setScreen(Number(card.dataset.mosaicIndex || 0));
-      openLightbox();
-    });
-  });
-  if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
-  if (lightboxPrev) lightboxPrev.addEventListener("click", () => { setScreen(currentScreen - 1); updateLightbox(); });
-  if (lightboxNext) lightboxNext.addEventListener("click", () => { setScreen(currentScreen + 1); updateLightbox(); });
-  if (lightbox) lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
-  document.addEventListener("keydown", (e) => {
-    if (!lightbox || lightbox.hidden) return;
-    if (e.key === "Escape") closeLightbox();
-    if (e.key === "ArrowLeft") { setScreen(currentScreen - 1); updateLightbox(); }
-    if (e.key === "ArrowRight") { setScreen(currentScreen + 1); updateLightbox(); }
+  lightboxPrev.addEventListener("click", () => moveLightbox(-1));
+  lightboxNext.addEventListener("click", () => moveLightbox(1));
+  lightbox.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    moveLightbox(event.key === "ArrowLeft" ? -1 : 1);
   });
 
-  const ytStep2Title = document.getElementById("ytStep2Title");
   const ytStep2Desc = document.getElementById("ytStep2Desc");
-  const miniUiTrigger = document.getElementById("miniUiTrigger");
-  document.querySelectorAll("[data-yt-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const mode = btn.dataset.ytMode;
-      document.querySelectorAll("[data-yt-mode]").forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-selected", String(active));
-      });
-      if (mode === "tv") {
-        if (ytStep2Title) ytStep2Title.textContent = "Acesse a Sidebar Esquerda na TV";
-        if (ytStep2Desc) ytStep2Desc.textContent = "No Fire Stick ou Android TV, use a seta esquerda do controle remoto e selecione YouTube.";
-        if (miniUiTrigger) miniUiTrigger.textContent = "Sidebar › YouTube";
-      } else {
-        if (ytStep2Title) ytStep2Title.textContent = "Toque em Menu na barra inferior";
-        if (ytStep2Desc) ytStep2Desc.textContent = "No celular Android e no iPhone, toque em Menu na barra inferior e escolha YouTube.";
-        if (miniUiTrigger) miniUiTrigger.textContent = "Menu › Central";
-      }
+  const ytModes = document.querySelectorAll("[data-yt-mode]");
+  ytModes.forEach((button) => {
+    button.addEventListener("click", () => {
+      ytModes.forEach((mode) => mode.setAttribute("aria-pressed", String(mode === button)));
+      ytStep2Desc.innerHTML = button.dataset.ytMode === "tv"
+        ? "Use a seta esquerda do controle para abrir o <strong>menu lateral</strong>."
+        : "Toque em <strong>Menu</strong> na barra inferior.";
     });
   });
 
@@ -444,14 +412,14 @@
   const dlQrTitle = document.getElementById("dlQrTitle");
   const dlQrSub = document.getElementById("dlQrSub");
   const qrSwitch = document.getElementById("qrSwitch");
+  const qrPills = qrSwitch.querySelectorAll(".qr-pill");
 
   function selectPlatform(key) {
     const data = DOWNLOADS[key];
     if (!data) return;
     document.querySelectorAll(".dl-tab").forEach((t) => {
       const active = t.dataset.platform === key;
-      t.classList.toggle("is-active", active);
-      t.setAttribute("aria-selected", String(active));
+      t.setAttribute("aria-pressed", String(active));
     });
     if (dlBadge) dlBadge.textContent = data.badge;
     if (dlSize) dlSize.textContent = data.size;
@@ -474,28 +442,20 @@
     if (dlQrImg) dlQrImg.src = data.qr;
     if (dlQrTitle) dlQrTitle.textContent = data.qrTitle;
     if (dlQrSub) dlQrSub.textContent = data.qrSub;
-    if (qrSwitch) qrSwitch.style.display = data.showQrSwitch ? "flex" : "none";
+    qrSwitch.hidden = !data.showQrSwitch;
+    qrPills.forEach((pill) => pill.setAttribute("aria-pressed", String(pill.dataset.qr === data.qr)));
   }
 
   document.querySelectorAll(".dl-tab").forEach((tab) => {
     tab.addEventListener("click", () => selectPlatform(tab.dataset.platform));
   });
 
-  document.querySelectorAll(".qr-pill").forEach((pill) => {
+  qrPills.forEach((pill) => {
     pill.addEventListener("click", () => {
-      document.querySelectorAll(".qr-pill").forEach((p) => p.classList.remove("is-active"));
-      pill.classList.add("is-active");
+      qrPills.forEach((option) => option.setAttribute("aria-pressed", String(option === pill)));
       if (dlQrImg) dlQrImg.src = pill.dataset.qr;
       if (dlQrTitle) dlQrTitle.textContent = pill.dataset.qrTitle;
       if (dlQrSub) dlQrSub.textContent = pill.dataset.qrSub;
-    });
-  });
-
-  document.querySelectorAll(".spotlight-card").forEach((card) => {
-    card.addEventListener("pointermove", (e) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
     });
   });
 
@@ -506,25 +466,8 @@
     btn.addEventListener("click", () => {
       const willOpen = ans.hidden;
       ans.hidden = !willOpen;
-      item.classList.toggle("is-open", willOpen);
       btn.setAttribute("aria-expanded", String(willOpen));
     });
   });
 
-  if ("IntersectionObserver" in window) {
-    const previousPositions = new WeakMap();
-    const revealObserver = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const direction = previousPositions.get(entry.target);
-        if (!entry.isIntersecting) {
-          previousPositions.set(entry.target, entry.boundingClientRect.top < 0 ? "above" : "below");
-          entry.target.classList.remove("is-visible", "reveal-from-above");
-        } else if (direction && !motionPreference.matches) {
-          entry.target.classList.toggle("reveal-from-above", direction === "above");
-          entry.target.classList.add("is-visible");
-        }
-      }
-    }, { rootMargin: "-7% 0px -7% 0px" });
-    document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
-  }
 })();
