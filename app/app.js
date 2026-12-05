@@ -1,9 +1,9 @@
 /* ==========================================================================
-   PULSETV v3.0 — APPLICATION ENGINE
-   - Boot Splash -> Login Supabase RPC + SHA-256 (PLS9K4) -> Perfis Netflix -> App
-   - 3 Temas (Spatial Glass, Obsidian OLED, Vidro Claro) em Central PulseTV
-   - Motion Cinema Loader ao clicar em Assistir + Fast-Path Stream Race
-   - Cards de Prévia de Episódios com Temporadas e metadados do Cinemeta
+   PULSETV v4.0 — APPLICATION ENGINE (FAIL-CLOSED AUTH + UNIVERSAL PLAYBACK)
+   - Boot Splash -> Firebase Auth (Email/User + Hash PBKDF2/Bcrypt + Google) -> Perfis -> App
+   - Proteção Anti-Tamper DOM + Zero Bypass Offline + Zack Bytepass™
+   - Reprodução Universal: Android ExoPlayer/TorrEngine, Windows Local TorrServer, Web/iOS Multi-Server & HLS.js
+   - Catálogo Expandido: O Justiceiro, Universo Marvel, Os Simpsons & +2000 Títulos
    ========================================================================== */
 (function () {
   "use strict";
@@ -14,70 +14,7 @@
   const curatedSynopses = new Map([...SEED.movies, ...SEED.series, ...SEED.animes]
     .filter((item) => item.desc).map((item) => [item.id, item.desc]));
 
-  /* ---------- SHA-256 Puro Síncrono ---------- */
-  function sha256Hex(ascii) {
-    function rightRotate(v, amount) { return (v >>> amount) | (v << (32 - amount)); }
-    const mathPow = Math.pow, maxWord = mathPow(2, 32);
-    let result = "";
-    const words = [];
-    const bytes = unescape(encodeURIComponent(ascii));
-    const asciiBitLength = bytes.length * 8;
-    let hash = [], k = [];
-    let primeCounter = 0;
-    const isComposite = {};
-    for (let candidate = 2; primeCounter < 64; candidate++) {
-      if (!isComposite[candidate]) {
-        for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
-        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
-        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
-      }
-    }
-    let str = bytes + "\x80";
-    while ((str.length % 64) - 56) str += "\x00";
-    for (let i = 0; i < str.length; i++) {
-      const j = str.charCodeAt(i);
-      words[i >> 2] |= j << (((3 - i) % 4) * 8);
-    }
-    words[words.length] = (asciiBitLength / maxWord) | 0;
-    words[words.length] = asciiBitLength;
-    for (let j = 0; j < words.length;) {
-      const w = words.slice(j, (j += 16));
-      const oldHash = hash.slice(0);
-      for (let i = 0; i < 64; i++) {
-        const w15 = w[i - 15], w2 = w[i - 2];
-        const a = hash[0], e = hash[4];
-        const temp1 =
-          hash[7] +
-          (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
-          ((e & hash[5]) ^ (~e & hash[6])) +
-          k[i] +
-          (w[i] =
-            i < 16
-              ? w[i]
-              : (w[i - 16] +
-                  (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
-                  w[i - 7] +
-                  (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
-                0);
-        const temp2 =
-          (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
-          ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-        hash = [(temp1 + temp2) | 0].concat(hash);
-        hash[4] = (hash[4] + temp1) | 0;
-        hash.pop();
-      }
-      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
-    }
-    for (let i = 0; i < 8; i++) {
-      for (let j = 3; j + 1; j--) {
-        const b = (hash[i] >> (j * 8)) & 255;
-        result += (b < 16 ? "0" : "") + b.toString(16);
-      }
-    }
-    return result;
-  }
-
-  /* ---------- Armazenamento Persistente ---------- */
+  /* ---------- Armazenamento Persistente (Apenas Preferências UI — NUNCA Auth Bypass) ---------- */
   function getPref(key, fallback) {
     try {
       if (hasNative) return Native.getPref(key, fallback);
@@ -98,91 +35,48 @@
     catch (_) { return fallback; }
   }
 
-  /* ---------- Integração Supabase (Controle Remoto de Logins & Códigos) ---------- */
-  function getSupabaseConfig() {
-    const savedUrl = (getPref("sb_url", "") || (SEED.supabase && SEED.supabase.url) || "").trim().replace(/\/+$/, "");
-    const savedKey = (getPref("sb_anon_key", "") || (SEED.supabase && SEED.supabase.anonKey) || "").trim();
-    return { url: savedUrl, anonKey: savedKey, enabled: Boolean(savedUrl && savedKey) };
+  /* ---------- Autenticação Fail-Closed (Delegada Exclusivamente ao window.PulseAuth) ---------- */
+  function isVerifiedAuth() {
+    return Boolean(window.PulseAuth && window.PulseAuth.isAuthenticated());
   }
 
-  function getDeviceFingerprint() {
-    let fp = getPref("device_fp", "");
-    if (!fp) {
-      fp = "ptv_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
-      setPref("device_fp", fp);
-    }
-    return fp;
+  function getAuthUser() {
+    return window.PulseAuth ? window.PulseAuth.getCurrentUser() : null;
+  }
+
+  function getSupabaseConfig() {
+    const url = ((SEED.supabase && SEED.supabase.url) || "").trim().replace(/\/+$/, "");
+    const anonKey = ((SEED.supabase && SEED.supabase.anonKey) || "").trim();
+    return { url, anonKey, enabled: Boolean(url && anonKey) };
   }
 
   function getDeviceModelLabel() {
     if (hasNative) {
       try { return JSON.parse(Native.getDeviceInfo()).model || "Android"; } catch (_) {}
     }
+    if (desktopBridge.active) return "Windows Desktop";
     return navigator.userAgent.slice(0, 48);
   }
 
-  async function verifyCodeWithSupabaseOrLocal(rawCode, userName) {
-    const clean = String(rawCode || "").trim().toUpperCase();
-    if (!clean) return { ok: false, reason: "Digite seu código de acesso." };
+  /* ---------- Detecção do Motor Local Windows Desktop (TorrServer Nativo) ---------- */
+  const desktopBridge = { active: false, torrPort: 0, version: "" };
 
-    const sb = getSupabaseConfig();
-    if (sb.enabled) {
-      try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 5000);
-        const res = await fetch(`${sb.url}/rest/v1/rpc/verify_pulse_login`, {
-          method: "POST",
-          signal: ctrl.signal,
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": sb.anonKey,
-            "Authorization": `Bearer ${sb.anonKey}`
-          },
-          body: JSON.stringify({
-            p_code: clean,
-            p_user_name: userName || null,
-            p_device_model: getDeviceModelLabel(),
-            p_device_fingerprint: getDeviceFingerprint()
-          })
-        });
-        clearTimeout(t);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.ok) {
-            if (data.session_id) setPref("sb_session_id", data.session_id);
-            return { ok: true, mode: "supabase", remaining: data.remaining_slots };
-          }
-          return { ok: false, reason: (data && data.reason) || "Código inválido ou revogado no Supabase." };
-        }
-      } catch (_) {
-        // Fallback offline se o servidor Supabase estiver temporariamente sem rede
-      }
-    }
-
-    const validLocal = sha256Hex(SEED.authSalt + clean) === SEED.authHash;
-    if (validLocal) return { ok: true, mode: "local" };
-    return { ok: false, reason: "Código inválido ou desativado. Acesso restrito a códigos autorizados." };
-  }
-
-  async function verifyActiveSupabaseSession() {
-    const sb = getSupabaseConfig();
-    const sessionId = getPref("sb_session_id", "");
-    if (!sb.enabled || !sessionId || !state.authenticated) return;
+  async function detectDesktopBridge() {
+    if (hasNative || window.location.protocol === "file:") return;
+    const h = window.location.hostname;
+    if (h !== "127.0.0.1" && h !== "localhost") return;
     try {
-      const res = await fetch(`${sb.url}/rest/v1/rpc/check_pulse_session`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": sb.anonKey,
-          "Authorization": `Bearer ${sb.anonKey}`
-        },
-        body: JSON.stringify({ p_session_id: sessionId })
-      });
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 1200);
+      const res = await fetch("/api/pulse-desktop-info", { signal: ctrl.signal });
+      clearTimeout(t);
       if (res.ok) {
         const d = await res.json();
-        if (d && d.active === false) {
-          toast("Sessão revogada pelo administrador.");
-          performLogout();
+        if (d && d.desktop) {
+          desktopBridge.active = true;
+          desktopBridge.torrPort = d.torrPort || 0;
+          desktopBridge.version = d.version || "4.0.0";
+          window.__PULSE_DESKTOP_BRIDGE__ = true;
         }
       }
     } catch (_) {}
@@ -317,7 +211,7 @@
   const PAGE_STEP = 36;
 
   const state = {
-    authenticated: getPref("auth_hash_v31", "") === SEED.authHash,
+    catalogHydrated: false,
     theme: getPref("ui_theme", "glass"),
     prefPtFirst: getPref("pref_pt_first", "1") === "1",
     prefSmartSub: getPref("pref_smart_sub", "1") === "1",
@@ -354,6 +248,13 @@
     currentExpandablePool: [],
     currentExpandableBadge: true
   };
+
+  // Garantir que desenhos/animações adicionados em SEED.series (ex.: Os Simpsons, X-Men '97, Invencível, Rick and Morty) também estejam em state.animes
+  SEED.series.forEach((s) => {
+    if ((s.subKind === "desenho" || (Array.isArray(s.genres) && s.genres.includes("Animação"))) && !state.animes.some((a) => a.id === s.id)) {
+      state.animes.unshift(Object.assign({ subKind: s.subKind || "desenho" }, s));
+    }
+  });
 
   function applyTheme(themeName) {
     const valid = ["glass", "oled", "light"].includes(themeName) ? themeName : "glass";
@@ -403,38 +304,86 @@
   }
 
   /* ==========================================================================
-     BOOT -> LOGIN (SUPABASE + PLS9K4) -> PERFIS NETFLIX -> APP
+     BOOT -> FIREBASE AUTH + HASH + GOOGLE (FAIL-CLOSED) -> PERFIS -> APP
      ========================================================================== */
-  function runBootSequence() {
+  function enforceAuthLock() {
+    const loginOv = document.getElementById("loginOverlay");
+    const profOv = document.getElementById("profileOverlay");
+    const shell = document.getElementById("appShell");
+    const main = document.getElementById("mainContent");
+    const detail = document.getElementById("detailView");
+    if (shell) shell.hidden = true;
+    if (profOv) profOv.hidden = true;
+    if (detail) detail.hidden = true;
+    if (main) main.innerHTML = "";
+    if (loginOv) loginOv.hidden = false;
+  }
+
+  function installDomTamperGuard() {
+    const targets = [
+      document.getElementById("appShell"),
+      document.getElementById("profileOverlay"),
+      document.getElementById("loginOverlay")
+    ].filter(Boolean);
+    if (!targets.length || typeof MutationObserver === "undefined") return;
+    const obs = new MutationObserver(() => {
+      if (!isVerifiedAuth()) {
+        const shell = document.getElementById("appShell");
+        const prof = document.getElementById("profileOverlay");
+        const loginOv = document.getElementById("loginOverlay");
+        if ((shell && !shell.hidden) || (prof && !prof.hidden) || (loginOv && loginOv.hidden)) {
+          enforceAuthLock();
+        }
+      }
+    });
+    targets.forEach((el) => obs.observe(el, { attributes: true, attributeFilter: ["hidden", "style", "class"] }));
+  }
+
+  function startHydrationIfVerified() {
+    if (!isVerifiedAuth() || state.catalogHydrated) return;
+    state.catalogHydrated = true;
+    restoreWarmCatalogCache();
+    hydrateMassiveCatalog();
+  }
+
+  async function runBootSequence() {
     applyTheme(state.theme);
+    enforceAuthLock();
+    installDomTamperGuard();
+
     const splash = document.getElementById("bootSplash");
     const bar = document.getElementById("bootProgressBar");
     const txt = document.getElementById("bootStatusText");
 
-    restoreWarmCatalogCache();
-
     setTimeout(() => {
-      if (bar) bar.style.width = "62%";
-      if (txt) txt.textContent = "Conectando servidores PT-BR & Motor Fast-Path…";
-    }, 340);
+      if (bar) bar.style.width = "55%";
+      if (txt) txt.textContent = "Verificando credenciais Firebase & Zack Bytepass™…";
+    }, 240);
 
-    setTimeout(() => {
-      if (bar) bar.style.width = "100%";
-      if (txt) txt.textContent = "PulseTV pronto.";
-    }, 840);
+    const minBoot = new Promise((r) => setTimeout(r, 950));
+    const sb = getSupabaseConfig();
+    const tasks = [
+      detectDesktopBridge(),
+      window.PulseAuth ? window.PulseAuth.verifyExistingSession() : Promise.resolve({ ok: false }),
+      minBoot
+    ];
+    if (window.ZACK_BYTEPASS && sb.enabled) {
+      tasks.push(window.ZACK_BYTEPASS.verifyWithSupabase(sb.url, sb.anonKey, getDeviceModelLabel()));
+    }
+
+    await Promise.allSettled(tasks);
+
+    if (bar) bar.style.width = "100%";
+    if (txt) txt.textContent = isVerifiedAuth() ? "Sessão verificada · PulseTV pronto." : "Autenticação necessária.";
 
     setTimeout(() => {
       if (splash) {
         splash.classList.add("is-leaving");
-        setTimeout(() => { splash.hidden = true; }, 400);
+        setTimeout(() => { splash.hidden = true; }, 320);
       }
+      if (isVerifiedAuth()) startHydrationIfVerified();
       routeAuthState();
-      verifyActiveSupabaseSession();
-      const sb = getSupabaseConfig();
-      if (window.ZACK_BYTEPASS && sb.enabled) {
-        window.ZACK_BYTEPASS.verifyWithSupabase(sb.url, sb.anonKey, getDeviceModelLabel());
-      }
-    }, 1180);
+    }, 240);
   }
 
   function routeAuthState() {
@@ -442,22 +391,19 @@
     const profOv = document.getElementById("profileOverlay");
     const shell = document.getElementById("appShell");
 
-    if (!state.authenticated) {
-      loginOv.hidden = false;
-      profOv.hidden = true;
-      shell.hidden = true;
-      const codeInp = document.getElementById("loginCodeInput");
-      if (codeInp) {
-        codeInp.value = "";
-        if (!hasNative) {
-          try {
-            const siteCode = localStorage.getItem("pulsetv_web_access_code_v1");
-            if (/^P[A-F0-9]{11}$/.test(siteCode || "")) codeInp.value = siteCode;
-          } catch (_) {}
-        }
-        setTimeout(() => codeInp.focus(), 80);
-      }
+    if (!isVerifiedAuth()) {
+      enforceAuthLock();
+      const idInp = document.getElementById("loginIdentifierInput");
+      if (idInp) setTimeout(() => idInp.focus(), 80);
       return;
+    }
+
+    startHydrationIfVerified();
+
+    const user = getAuthUser();
+    if (user && user.username && state.profiles.length > 0 && state.profiles[0].name === "Você") {
+      state.profiles[0].name = user.username;
+      setPref("profiles_v3", JSON.stringify(state.profiles));
     }
 
     if (!state.profileChosenInSession) {
@@ -474,58 +420,187 @@
     render();
   }
 
-  function bindLoginForm() {
-    const form = document.getElementById("loginForm");
-    const nameInput = document.getElementById("loginNameInput");
-    const codeInput = document.getElementById("loginCodeInput");
-    const errEl = document.getElementById("loginErrorMsg");
-    const card = document.getElementById("loginCard");
-    const btnLabel = document.getElementById("loginBtnLabel");
+  function setAuthMode(mode) {
+    const isReg = mode === "register";
+    const tabLogin = document.getElementById("authTabLogin");
+    const tabReg = document.getElementById("authTabRegister");
+    const loginForm = document.getElementById("loginForm");
+    const regForm = document.getElementById("registerForm");
+    const heading = document.getElementById("authHeading");
+    const desc = document.getElementById("authDesc");
+    const loginErr = document.getElementById("loginErrorMsg");
+    const regErr = document.getElementById("registerErrorMsg");
 
-    codeInput.addEventListener("input", () => {
-      codeInput.classList.remove("has-error");
-      errEl.hidden = true;
-    });
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      btnLabel.textContent = "Verificando…";
-      const customName = (nameInput.value || "").trim();
-      const check = await verifyCodeWithSupabaseOrLocal(codeInput.value, customName);
-      btnLabel.textContent = "Liberar Acesso";
-
-      if (check.ok) {
-        state.authenticated = true;
-        setPref("auth_hash_v31", SEED.authHash);
-        if (customName && state.profiles.length > 0) {
-          state.profiles[0].name = customName;
-          setPref("profiles_v3", JSON.stringify(state.profiles));
-        }
-        errEl.hidden = true;
-        codeInput.value = "";
-        toast(check.mode === "supabase" ? "Acesso validado via Supabase · Bem-vindo ao PulseTV!" : "Acesso autorizado · Bem-vindo ao PulseTV!");
-        routeAuthState();
-      } else {
-        errEl.textContent = check.reason;
-        errEl.hidden = false;
-        codeInput.classList.add("has-error");
-        card.classList.remove("is-shaking");
-        void card.offsetWidth;
-        card.classList.add("is-shaking");
-        codeInput.focus();
-      }
-    });
+    if (tabLogin) { tabLogin.classList.toggle("is-active", !isReg); tabLogin.setAttribute("aria-selected", String(!isReg)); }
+    if (tabReg) { tabReg.classList.toggle("is-active", isReg); tabReg.setAttribute("aria-selected", String(isReg)); }
+    if (loginForm) loginForm.hidden = isReg;
+    if (regForm) regForm.hidden = !isReg;
+    if (loginErr) loginErr.hidden = true;
+    if (regErr) regErr.hidden = true;
+    if (heading) heading.textContent = isReg ? "Criar Conta PulseTV" : "Entrar no Cinema";
+    if (desc) {
+      desc.textContent = isReg
+        ? "Cadastre seu @usuário, e-mail e senha protegida por hash PBKDF2-SHA256 + Bcrypt no Firebase."
+        : "Acesse com seu e-mail ou @usuário e senha protegida por hash criptográfico, ou entre com sua conta Google.";
+    }
   }
 
-  function performLogout() {
+  function shakeAuthCard() {
+    const card = document.getElementById("loginCard");
+    if (!card) return;
+    card.classList.remove("is-shaking");
+    void card.offsetWidth;
+    card.classList.add("is-shaking");
+  }
+
+  function bindLoginForm() {
+    const tabLogin = document.getElementById("authTabLogin");
+    const tabReg = document.getElementById("authTabRegister");
+    const loginForm = document.getElementById("loginForm");
+    const regForm = document.getElementById("registerForm");
+    const googleBtn = document.getElementById("googleLoginBtn");
+    const googleLabel = document.getElementById("googleBtnLabel");
+
+    if (tabLogin) tabLogin.onclick = () => setAuthMode("login");
+    if (tabReg) tabReg.onclick = () => setAuthMode("register");
+
+    document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+      btn.onclick = () => {
+        const target = document.getElementById(btn.dataset.togglePw);
+        if (!target) return;
+        const showing = target.type === "text";
+        target.type = showing ? "password" : "text";
+        btn.setAttribute("aria-label", showing ? "Mostrar senha" : "Ocultar senha");
+      };
+    });
+
+    if (loginForm) {
+      const idInput = document.getElementById("loginIdentifierInput");
+      const pwInput = document.getElementById("loginPasswordInput");
+      const errEl = document.getElementById("loginErrorMsg");
+      const btn = document.getElementById("loginSubmitBtn");
+      const btnLabel = document.getElementById("loginBtnLabel");
+
+      [idInput, pwInput].forEach((el) => {
+        if (el) el.addEventListener("input", () => { if (errEl) errEl.hidden = true; });
+      });
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!window.PulseAuth) return;
+        if (errEl) errEl.hidden = true;
+        if (btn) btn.disabled = true;
+        if (btnLabel) btnLabel.textContent = "Validando hash…";
+
+        const res = await window.PulseAuth.loginWithCredentials({
+          identifier: idInput ? idInput.value : "",
+          password: pwInput ? pwInput.value : ""
+        });
+
+        if (btn) btn.disabled = false;
+        if (btnLabel) btnLabel.textContent = "Entrar com Segurança";
+
+        if (res && res.ok) {
+          if (pwInput) pwInput.value = "";
+          toast(`Bem-vindo de volta, @${res.user.username}!`);
+          routeAuthState();
+        } else {
+          if (errEl) {
+            errEl.textContent = (res && res.reason) || "Credenciais inválidas.";
+            errEl.hidden = false;
+          }
+          shakeAuthCard();
+        }
+      });
+    }
+
+    if (regForm) {
+      const uInput = document.getElementById("regUsernameInput");
+      const eInput = document.getElementById("regEmailInput");
+      const pInput = document.getElementById("regPasswordInput");
+      const cInput = document.getElementById("regConfirmInput");
+      const errEl = document.getElementById("registerErrorMsg");
+      const btn = document.getElementById("registerSubmitBtn");
+      const btnLabel = document.getElementById("registerBtnLabel");
+
+      [uInput, eInput, pInput, cInput].forEach((el) => {
+        if (el) el.addEventListener("input", () => { if (errEl) errEl.hidden = true; });
+      });
+
+      regForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!window.PulseAuth) return;
+        if (errEl) errEl.hidden = true;
+        if (btn) btn.disabled = true;
+        if (btnLabel) btnLabel.textContent = "Gerando hash seguro…";
+
+        const res = await window.PulseAuth.registerAccount({
+          username: uInput ? uInput.value : "",
+          email: eInput ? eInput.value : "",
+          password: pInput ? pInput.value : "",
+          confirmPassword: cInput ? cInput.value : ""
+        });
+
+        if (btn) btn.disabled = false;
+        if (btnLabel) btnLabel.textContent = "Criar Conta Segura";
+
+        if (res && res.ok) {
+          if (pInput) pInput.value = "";
+          if (cInput) cInput.value = "";
+          toast(`Conta @${res.user.username} criada com sucesso!`);
+          routeAuthState();
+        } else {
+          if (errEl) {
+            errEl.textContent = (res && res.reason) || "Não foi possível criar a conta.";
+            errEl.hidden = false;
+          }
+          shakeAuthCard();
+        }
+      });
+    }
+
+    if (googleBtn) {
+      googleBtn.onclick = async () => {
+        if (!window.PulseAuth) return;
+        const loginErr = document.getElementById("loginErrorMsg");
+        const regErr = document.getElementById("registerErrorMsg");
+        if (loginErr) loginErr.hidden = true;
+        if (regErr) regErr.hidden = true;
+        googleBtn.disabled = true;
+        if (googleLabel) googleLabel.textContent = "Conectando ao Google…";
+
+        const res = await window.PulseAuth.loginWithGoogle();
+
+        googleBtn.disabled = false;
+        if (googleLabel) googleLabel.textContent = "Entrar com Google";
+
+        if (res && res.ok) {
+          toast(`Conectado com Google · @${res.user.username}`);
+          routeAuthState();
+        } else if (res && res.pending) {
+          toast(res.reason || "Conclua o login com Google…", 4200);
+        } else {
+          const activeErr = document.getElementById("registerForm")?.hidden ? loginErr : regErr;
+          if (activeErr) {
+            activeErr.textContent = (res && res.reason) || "Não foi possível entrar com Google.";
+            activeErr.hidden = false;
+          }
+          shakeAuthCard();
+        }
+      };
+    }
+  }
+
+  async function performLogout() {
     closeDrawer();
     closeDetail();
-    state.authenticated = false;
+    closeWebPlayer();
     state.profileChosenInSession = false;
-    setPref("auth_hash_v31", "");
-    setPref("sb_session_id", "");
+    if (window.PulseAuth) {
+      await window.PulseAuth.logout();
+    }
+    enforceAuthLock();
     toast("Sessão encerrada com segurança.");
-    routeAuthState();
   }
 
   /* ==========================================================================
@@ -707,11 +782,11 @@
     const cNm = document.getElementById("centralProfileName");
     const cAuth = document.getElementById("centralAuthBadge");
     const sbTag = document.getElementById("supabaseStatusTag");
+    const user = getAuthUser();
     if (cAv) cAv.innerHTML = avatarHtml;
-    if (cNm) cNm.textContent = prof.name;
-    const sb = getSupabaseConfig();
-    if (cAuth) cAuth.textContent = sb.enabled ? "Supabase Ativo" : "Acesso Autorizado";
-    if (sbTag) sbTag.textContent = sb.enabled ? "Conectado ✓" : "Configurar";
+    if (cNm) cNm.textContent = user ? `${prof.name} · @${user.username}` : prof.name;
+    if (cAuth) cAuth.textContent = user ? (user.provider === "google" ? "Google + Firebase ✓" : "Firebase + Hash ✓") : "Bloqueado";
+    if (sbTag) sbTag.textContent = user ? (desktopBridge.active ? "Windows 4K ✓" : "Verificado ✓") : "Bloqueado";
 
     const ytSide = document.getElementById("sideYoutubeBtn");
     const ytDrawer = document.getElementById("drawerYoutubeBtn");
@@ -802,7 +877,7 @@
   }
 
   function notifyCatalogGrew() {
-    if (!state.authenticated || !state.profileChosenInSession || state.currentDetail) return;
+    if (!isVerifiedAuth() || !state.profileChosenInSession || state.currentDetail) return;
     if (window.scrollY > 40) { refreshExpandablePoolOnly(); return; }
     const prevY = window.scrollY;
     render();
@@ -810,10 +885,12 @@
   }
 
   async function hydrateMassiveCatalog() {
+    if (!isVerifiedAuth()) return;
     await Promise.allSettled([
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=100.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/imdbRating.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
       httpGetJson("https://animesfhd.net/stremio/catalog/series/afhd-dublados.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime"))
     ]);
     notifyCatalogGrew();
@@ -822,14 +899,17 @@
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=200.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=300.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=400.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=500.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/imdbRating.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/imdbRating/skip=100.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/skip=100.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/skip=200.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
-      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/imdbRating.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/skip=300.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/imdbRating/skip=100.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
       httpGetJson("https://animesfhd.net/stremio/catalog/series/afhd-dublados/skip=100.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime")),
       httpGetJson("https://animesfhd.net/stremio/catalog/series/afhd-dublados/skip=200.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/genre=Animation.json").then((d) => d && ingestMetas(state.animes, d.metas, "movie", "desenho")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/genre=Animation.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "desenho")),
       httpGetText("https://raw.githubusercontent.com/iptv-org/iptv/master/streams/br_pluto.m3u").then((m3u) => {
         if (!m3u || !m3u.includes("#EXTINF")) return;
         const existingUrls = new Set(state.channels.map((c) => c.url));
@@ -1011,24 +1091,168 @@
     return orderCandidatesForPreference(results, preferPt);
   }
 
+  let activeHls = null;
+
+  function stopWebMedia() {
+    if (activeHls) {
+      try { activeHls.destroy(); } catch (_) {}
+      activeHls = null;
+    }
+    const vid = document.getElementById("webVideo");
+    const frame = document.getElementById("webEmbedFrame");
+    if (vid) {
+      try { vid.pause(); } catch (_) {}
+      vid.removeAttribute("src");
+      try { vid.load(); } catch (_) {}
+      vid.hidden = true;
+    }
+    if (frame) {
+      frame.src = "about:blank";
+      frame.hidden = true;
+    }
+  }
+
+  function closeWebPlayer() {
+    stopWebMedia();
+    const modal = document.getElementById("webPlayerModal");
+    if (modal) modal.hidden = true;
+  }
+
+  function buildWebEmbedRoutes(item, season, episode) {
+    if (!item || !/^tt\d+$/.test(String(item.id || ""))) return [];
+    const id = encodeURIComponent(item.id);
+    if (item.type === "series") {
+      const s = Math.max(1, Number(season) || 1);
+      const e = Math.max(1, Number(episode) || 1);
+      return [
+        { kind: "embed", label: "Servidor 1 · VidFast HD", url: `https://vidfast.pro/tv/${id}/${s}/${e}?autoPlay=true` },
+        { kind: "embed", label: "Servidor 2 · VidSrc", url: `https://vidsrc.me/embed/tv?imdb=${id}&season=${s}&episode=${e}` },
+        { kind: "embed", label: "Servidor 3 · MultiEmbed", url: `https://multiembed.mov/?video_id=${id}&s=${s}&e=${e}` },
+        { kind: "embed", label: "Servidor 4 · 2Embed", url: `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}` }
+      ];
+    }
+    return [
+      { kind: "embed", label: "Servidor 1 · VidFast HD", url: `https://vidfast.pro/movie/${id}?autoPlay=true` },
+      { kind: "embed", label: "Servidor 2 · VidSrc", url: `https://vidsrc.me/embed/movie?imdb=${id}` },
+      { kind: "embed", label: "Servidor 3 · MultiEmbed", url: `https://multiembed.mov/?video_id=${id}` },
+      { kind: "embed", label: "Servidor 4 · 2Embed", url: `https://www.2embed.cc/embed/${id}` }
+    ];
+  }
+
+  async function resolveMagnetOnDesktop(magnetUrl, fileIdx, season, episode) {
+    if (!desktopBridge.active) return "";
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 14000);
+      const res = await fetch("/api/resolve-magnet", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          magnet: magnetUrl,
+          fileIdx: typeof fileIdx === "number" ? fileIdx : -1,
+          season: Number(season) || 0,
+          episode: Number(episode) || 0
+        })
+      });
+      clearTimeout(t);
+      if (res.ok) {
+        const d = await res.json();
+        if (d && d.ok && d.streamUrl) return d.streamUrl;
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function playSourceInWebModal(source) {
+    const vid = document.getElementById("webVideo");
+    const frame = document.getElementById("webEmbedFrame");
+    const speedBtn = document.getElementById("webSpeedBtn");
+    const tag = document.getElementById("webPlayerStatusTag");
+    stopWebMedia();
+
+    if (source.kind === "embed") {
+      if (speedBtn) speedBtn.hidden = true;
+      if (tag) tag.textContent = source.label || "Web Cinema";
+      if (frame) {
+        frame.hidden = false;
+        frame.src = source.url;
+      }
+      return;
+    }
+
+    if (speedBtn) speedBtn.hidden = false;
+    if (tag) tag.textContent = source.label || "Stream Direto HD";
+    if (!vid) return;
+    vid.hidden = false;
+
+    const isHls = /\.m3u8(\?|$)/i.test(source.url || "");
+    if (isHls && window.Hls && window.Hls.isSupported()) {
+      activeHls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
+      activeHls.loadSource(source.url);
+      activeHls.attachMedia(vid);
+      activeHls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        vid.play().catch(() => {});
+      });
+    } else {
+      vid.src = source.url;
+      vid.play().catch(() => {});
+    }
+  }
+
+  function openUniversalWebPlayer(title, sources) {
+    if (!isVerifiedAuth()) { enforceAuthLock(); return; }
+    const list = (sources || []).filter((s) => s && /^https?:\/\//i.test(s.url || ""));
+    if (!list.length) {
+      toast("Nenhuma fonte disponível para este título no momento.");
+      return;
+    }
+
+    const modal = document.getElementById("webPlayerModal");
+    const titleEl = document.getElementById("webPlayerTitle");
+    const bar = document.getElementById("webPlayerSources");
+    if (titleEl) titleEl.textContent = title || "PulseTV Cinema";
+
+    if (bar) {
+      if (list.length > 1) {
+        bar.hidden = false;
+        bar.innerHTML = list.map((src, idx) => `
+          <button type="button" class="web-src-pill ${idx === 0 ? "is-active" : ""}" data-web-src-idx="${idx}" data-focusable>${escapeHtml(src.label)}</button>
+        `).join("");
+        bar.querySelectorAll("[data-web-src-idx]").forEach((btn) => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.webSrcIdx);
+            bar.querySelectorAll(".web-src-pill").forEach((b, i) => b.classList.toggle("is-active", i === idx));
+            playSourceInWebModal(list[idx]);
+          };
+        });
+      } else {
+        bar.hidden = true;
+        bar.innerHTML = "";
+      }
+    }
+
+    modal.hidden = false;
+    playSourceInWebModal(list[0]);
+  }
+
   function launchPlayback(payload) {
-    if (hasNative) {
+    if (!isVerifiedAuth()) { enforceAuthLock(); return; }
+    if (hasNative && payload && payload.url) {
       Native.playMedia(JSON.stringify(payload));
       return;
     }
-    const modal = document.getElementById("webPlayerModal");
-    const vid = document.getElementById("webVideo");
-    document.getElementById("webPlayerTitle").textContent = payload.title || "PulseTV Cinema";
-    if (!/^https?:\/\//i.test(payload.url || "")) {
-      toast("Esta fonte requer o app Android.");
+    if (payload && /^https?:\/\//i.test(payload.url || "")) {
+      openUniversalWebPlayer(payload.title || "PulseTV Cinema", [
+        { kind: "video", label: payload.live ? "Ao Vivo · HLS HD" : "Stream Direto 4K", url: payload.url }
+      ]);
       return;
     }
-    vid.src = payload.url;
-    modal.hidden = false;
-    vid.play().catch(() => {});
+    toast("Nenhuma fonte direta disponível para este canal.");
   }
 
   async function autoPlayItem(item, season, episode, audioLang, epTitle) {
+    if (!isVerifiedAuth()) { enforceAuthLock(); return; }
     if (!item) return;
     const preferPt = audioLang ? audioLang.toLowerCase().startsWith("pt") : state.prefPtFirst;
     const probe = document.getElementById("streamProbeOverlay");
@@ -1043,7 +1267,8 @@
       : "Calibrando stream 4K & legenda PT-BR…";
     probe.hidden = false;
 
-    const minMotionDelay = new Promise((r) => setTimeout(r, 560));
+    const minMotionDelay = new Promise((r) => setTimeout(r, 480));
+    const embedRoutes = buildWebEmbedRoutes(item, season ?? 1, episode || 1);
 
     try {
       const [ranked] = await Promise.all([
@@ -1051,29 +1276,78 @@
         minMotionDelay
       ]);
       const topCandidates = ranked.slice(0, 8);
-      const winner = hasNative ? topCandidates[0] : ranked.find((candidate) => candidate.isDirect);
-      if (!winner) {
-        toast(ranked.length ? "Esta fonte requer o app Android." : "Nenhuma fonte disponível para este título.");
-        return;
-      }
       const playbackId = item.type === "series" ? `${item.id}_s${season ?? 1}e${episode || 1}` : item.id;
       const prog = state.progress[playbackId];
 
-      probe.hidden = true;
-      launchPlayback({
-        id: playbackId,
-        title: fullTitle,
-        url: winner.url,
-        fileIdx: winner.fileIdx,
-        season: item.type === "series" ? (season ?? 1) : 0,
-        episode: item.type === "series" ? (episode || 1) : 0,
-        audioLang: preferPt ? "pt-BR" : "en-US",
-        series: item.type === "series",
-        position: prog?.pos || 0,
-        candidates: JSON.stringify(topCandidates)
+      // 1. Android APK Nativo (TorrEngine + ExoPlayer Media3, com fallback Web Cinema se 0 fontes P2P)
+      if (hasNative) {
+        const winner = topCandidates[0];
+        probe.hidden = true;
+        if (winner) {
+          launchPlayback({
+            id: playbackId,
+            title: fullTitle,
+            url: winner.url,
+            fileIdx: winner.fileIdx,
+            season: item.type === "series" ? (season ?? 1) : 0,
+            episode: item.type === "series" ? (episode || 1) : 0,
+            audioLang: preferPt ? "pt-BR" : "en-US",
+            series: item.type === "series",
+            position: prog?.pos || 0,
+            candidates: JSON.stringify(topCandidates)
+          });
+          return;
+        }
+        if (embedRoutes.length) {
+          openUniversalWebPlayer(fullTitle, embedRoutes);
+          return;
+        }
+        toast("Nenhuma fonte disponível para este título.");
+        return;
+      }
+
+      // 2. Windows Desktop com Motor TorrServer Local (reproduz 4K PT-BR direto em <video>!) + Backup Web
+      const webSources = [];
+      const directWinners = ranked.filter((c) => c.isDirect).slice(0, 3);
+      directWinners.forEach((c, idx) => {
+        webSources.push({
+          kind: "video",
+          label: `Direto ${idx + 1} · ${c.isPt ? "PT-BR" : c.server}`,
+          url: c.url
+        });
       });
+
+      if (desktopBridge.active && topCandidates.length && !directWinners.length) {
+        document.getElementById("probeSub").textContent = "Conectando motor local Windows 4K PT-BR…";
+        const bestMag = topCandidates.find((c) => c.url && c.url.startsWith("magnet:?"));
+        if (bestMag) {
+          const localStreamUrl = await resolveMagnetOnDesktop(bestMag.url, bestMag.fileIdx, season ?? 1, episode || 1);
+          if (localStreamUrl) {
+            webSources.unshift({
+              kind: "video",
+              label: bestMag.isPt ? "Windows 4K · Dublado PT-BR" : "Windows 4K · Motor Local",
+              url: localStreamUrl
+            });
+          }
+        }
+      }
+
+      // 3. Web & iOS Safari & Windows Backup: Multi-Servidor Cinema Universal (ZERO aviso de Android!)
+      embedRoutes.forEach((r) => webSources.push(r));
+
+      probe.hidden = true;
+      if (!webSources.length) {
+        toast("Nenhuma fonte disponível para este título.");
+        return;
+      }
+      openUniversalWebPlayer(fullTitle, webSources);
     } catch (_) {
-      toast("Não foi possível iniciar a reprodução.");
+      probe.hidden = true;
+      if (embedRoutes.length) {
+        openUniversalWebPlayer(fullTitle, embedRoutes);
+      } else {
+        toast("Não foi possível iniciar a reprodução.");
+      }
     } finally {
       probe.hidden = true;
     }
@@ -1093,7 +1367,13 @@
   function filterByProfileAndGenre(list, applyGenre) {
     let out = list;
     if (isKidsMode()) out = out.filter((i) => i.kids || (i.genres && i.genres.includes("Animação")));
-    if (applyGenre && state.genre !== "Todos") out = out.filter((i) => Array.isArray(i.genres) && i.genres.includes(state.genre));
+    if (applyGenre && state.genre !== "Todos") {
+      if (state.genre === "Marvel") {
+        out = out.filter((i) => i.franchise === "Marvel" || (Array.isArray(i.genres) && i.genres.includes("Marvel")) || /marvel|punisher|justiceiro|demolidor|daredevil|loki|avengers|vingadores|spider-man|homem-aranha|deadpool|wolverine|x-men|wandavision|moon knight|jessica jones|luke cage|hawkeye|falcon|agatha/i.test(`${i.name || ""} ${i.ptTitle || ""}`));
+      } else {
+        out = out.filter((i) => Array.isArray(i.genres) && i.genres.includes(state.genre));
+      }
+    }
     return out;
   }
 
@@ -1263,6 +1543,7 @@
   }
 
   function render() {
+    if (!isVerifiedAuth()) { enforceAuthLock(); return; }
     syncProfileChrome();
     const main = document.getElementById("mainContent");
     if (!main || state.currentDetail) return;
@@ -1381,7 +1662,8 @@
         .filter(Boolean),
       false
     );
-    const trendingWide = filterByProfileAndGenre([state.series[2], state.series[1], state.movies[3], state.movies[4]].filter(Boolean), false);
+    const trendingWide = filterByProfileAndGenre([state.series[0], state.series[1], state.series[2], state.series[15]].filter(Boolean), false);
+    const marvelWide = filterByProfileAndGenre(state.series.filter((s) => s.franchise === "Marvel"), false);
 
     const gridHeading = state.tab === "filmes"
       ? `Catálogo Completo de Filmes (${state.currentExpandablePool.length})`
@@ -1394,6 +1676,7 @@
     main.innerHTML = `
       ${buildCinemaHeroHtml(heroPool)}
       ${state.tab === "inicio" ? buildWideRowHtml("Continuar Assistindo", "Sincronia entre TV, Tablet & Celular", continueList, true) : ""}
+      ${(state.tab === "inicio" || state.tab === "series") ? buildWideRowHtml("Universo Marvel · O Justiceiro & Séries", "O Justiceiro, Demolidor, Loki, Cavaleiro da Lua & mais", marvelWide, false) : ""}
       ${state.tab === "inicio" ? buildWideRowHtml("Em Alta Hoje no Brasil", "Áudio PT-BR em 1º Lugar · 4K HDR", trendingWide, false) : ""}
       ${state.tab === "desenhos" ? `
         <div class="genre-strip">
@@ -1620,6 +1903,7 @@
   }
 
   function openDetail(id) {
+    if (!isVerifiedAuth()) { enforceAuthLock(); return; }
     const item = allItems().find((x) => x.id === id);
     if (!item) return;
     state.currentDetail = item;
@@ -1777,6 +2061,7 @@
      CENTRAL PULSETV, NAVEGAÇÃO D-PAD & PREFERÊNCIAS
      ========================================================================== */
   function openDrawer() {
+    if (!isVerifiedAuth()) { enforceAuthLock(); return; }
     syncProfileChrome();
     document.getElementById("prefPtFirst").checked = state.prefPtFirst;
     document.getElementById("prefSmartSub").checked = state.prefSmartSub;
@@ -1854,6 +2139,7 @@
   });
 
   function switchTab(tabName) {
+    if (!isVerifiedAuth()) { enforceAuthLock(); return; }
     state.tab = tabName;
     state.genre = "Todos";
     state.visibleCount = PAGE_STEP;
@@ -1992,25 +2278,19 @@
   };
 
   document.getElementById("supabaseConfigBtn").onclick = () => {
-    const cur = getSupabaseConfig();
+    const user = getAuthUser();
     const extra = document.getElementById("drawerPanelExtra");
+    const motor = hasNative ? "Android ExoPlayer + TorrEngine" : (desktopBridge.active ? `Windows TorrServer Local (:${desktopBridge.torrPort})` : "Web Cinema Multi-Servidor + HLS.js");
     extra.innerHTML = `
-      <div style="padding:14px;border-radius:14px;background:var(--glass-bg);border:1px solid var(--glass-border);display:grid;gap:9px">
-        <strong style="font-size:0.86rem">Controle de Logins via Supabase</strong>
-        <p style="margin:0;font-size:0.75rem;color:var(--text-secondary);line-height:1.45">
-          Conecte seu projeto Supabase para gerenciar códigos, limites de acesso e revogar logins em tempo real.
-        </p>
-        <input id="sbUrlInp" class="glass-input" style="height:40px;font-size:0.8rem" value="${escapeHtml(cur.url)}" placeholder="https://SEU-PROJETO.supabase.co" data-focusable>
-        <input id="sbKeyInp" class="glass-input" style="height:40px;font-size:0.8rem" value="${escapeHtml(cur.anonKey)}" placeholder="Supabase Anon Key (eyJ...)" data-focusable>
-        <button type="button" id="saveSbCfgBtn" class="btn-crimson-sm" data-focusable>Salvar Conexão Supabase</button>
+      <div style="padding:14px;border-radius:14px;background:var(--glass-bg);border:1px solid var(--glass-border);display:grid;gap:7px;font-size:0.78rem;color:var(--text-secondary)">
+        <strong style="font-size:0.86rem;color:var(--text-primary)">Auditoria de Segurança da Conta</strong>
+        <div>Usuário: <strong style="color:var(--text-primary)">@${escapeHtml(user ? user.username : "—")}</strong></div>
+        <div>E-mail: <strong style="color:var(--text-primary)">${escapeHtml(user ? user.email : "—")}</strong></div>
+        <div>Autenticação: <strong style="color:#6EE7B7">${escapeHtml(user && user.provider === "google" ? "Google OAuth + Firebase" : "Firebase Auth + PBKDF2/Bcrypt")}</strong></div>
+        <div>Motor de Reprodução: <strong style="color:var(--text-primary)">${escapeHtml(motor)}</strong></div>
+        <div style="font-family:monospace;font-size:0.7rem;color:#FF4D5A">Zack Bytepass™ ZBP-400 · Sessão Fail-Closed</div>
       </div>
     `;
-    document.getElementById("saveSbCfgBtn").onclick = () => {
-      setPref("sb_url", document.getElementById("sbUrlInp").value.trim().replace(/\/+$/, ""));
-      setPref("sb_anon_key", document.getElementById("sbKeyInp").value.trim());
-      syncProfileChrome();
-      toast("Configuração Supabase salva!");
-    };
   };
 
   document.getElementById("addSourceBtn").onclick = () => {
@@ -2036,12 +2316,7 @@
     };
   };
 
-  document.getElementById("webPlayerCloseBtn").onclick = () => {
-    const v = document.getElementById("webVideo");
-    v.pause();
-    v.src = "";
-    document.getElementById("webPlayerModal").hidden = true;
-  };
+  document.getElementById("webPlayerCloseBtn").onclick = closeWebPlayer;
 
   let webSpdIdx = 1;
   const webSpeeds = [0.75, 1.0, 1.25, 1.5, 2.0];
@@ -2052,53 +2327,68 @@
     e.target.textContent = s + "×";
   };
 
-  window.PulseApp = {
-    goScreen(mode) {
-      if (!state.authenticated) return;
-      state.profileChosenInSession = true;
-      document.getElementById("profileOverlay").hidden = true;
-      document.getElementById("appShell").hidden = false;
-      closeDrawer();
-      closeDetail();
-      if (mode === "detalhes") { state.tab = "series"; render(); openDetail("tt5180504"); }
-      else switchTab(mode || "inicio");
-    },
-    refreshProgress() {
-      state.progress = getJsonPref("watch_progress", {});
-      if (state.authenticated && state.profileChosenInSession && !state.currentDetail && window.scrollY < 40) render();
-    },
-    remoteKey(k) {
-      if (k === "UP" || k === "DOWN" || k === "LEFT" || k === "RIGHT") moveSpatialFocus(k);
-      else if (k === "ENTER" && document.activeElement) document.activeElement.click();
-      else if (k === "BACK") window.PulseApp.handleBack();
-    },
-    remoteSearch(q) {
-      if (!state.authenticated || !state.profileChosenInSession) return;
-      searchInput.value = q || "";
-      searchInput.dispatchEvent(new Event("input"));
-    },
-    handleBack() {
-      const wp = document.getElementById("webPlayerModal");
-      if (wp && !wp.hidden) { document.getElementById("webPlayerCloseBtn").click(); return true; }
-      const pm = document.getElementById("profileEditorModal");
-      if (pm && !pm.hidden) { pm.hidden = true; return true; }
-      const dr = document.getElementById("drawerBackdrop");
-      if (dr && !dr.hidden) { closeDrawer(); return true; }
-      if (state.currentDetail) { closeDetail(); return true; }
-      if (state.tab === "sagas" && state.activeSagaId) {
-        state.activeSagaId = null;
-        render();
-        window.scrollTo(0, 0);
-        return true;
+  Object.defineProperty(window, "PulseApp", {
+    value: Object.freeze({
+      goScreen(mode) {
+        if (!isVerifiedAuth()) { enforceAuthLock(); return; }
+        state.profileChosenInSession = true;
+        document.getElementById("profileOverlay").hidden = true;
+        document.getElementById("appShell").hidden = false;
+        closeDrawer();
+        closeDetail();
+        if (mode === "detalhes") { state.tab = "series"; render(); openDetail("tt5675620"); }
+        else switchTab(mode || "inicio");
+      },
+      async completeNativeOAuth(code, nonce) {
+        if (!window.PulseAuth) return;
+        const res = await window.PulseAuth.completeNativeHandoff(code, nonce);
+        if (res && res.ok) {
+          toast(`Conectado com Google · @${res.user.username}`);
+          routeAuthState();
+        } else {
+          toast((res && res.reason) || "Falha ao concluir login com Google.");
+          enforceAuthLock();
+        }
+      },
+      refreshProgress() {
+        if (!isVerifiedAuth()) return;
+        state.progress = getJsonPref("watch_progress", {});
+        if (state.profileChosenInSession && !state.currentDetail && window.scrollY < 40) render();
+      },
+      remoteKey(k) {
+        if (k === "UP" || k === "DOWN" || k === "LEFT" || k === "RIGHT") moveSpatialFocus(k);
+        else if (k === "ENTER" && document.activeElement) document.activeElement.click();
+        else if (k === "BACK") window.PulseApp.handleBack();
+      },
+      remoteSearch(q) {
+        if (!isVerifiedAuth() || !state.profileChosenInSession) return;
+        searchInput.value = q || "";
+        searchInput.dispatchEvent(new Event("input"));
+      },
+      handleBack() {
+        const wp = document.getElementById("webPlayerModal");
+        if (wp && !wp.hidden) { closeWebPlayer(); return true; }
+        const pm = document.getElementById("profileEditorModal");
+        if (pm && !pm.hidden) { pm.hidden = true; return true; }
+        const dr = document.getElementById("drawerBackdrop");
+        if (dr && !dr.hidden) { closeDrawer(); return true; }
+        if (state.currentDetail) { closeDetail(); return true; }
+        if (state.tab === "sagas" && state.activeSagaId) {
+          state.activeSagaId = null;
+          render();
+          window.scrollTo(0, 0);
+          return true;
+        }
+        if (state.searchQuery) { searchClearBtn.click(); return true; }
+        if (isVerifiedAuth() && state.profileChosenInSession && state.tab !== "inicio") { switchTab("inicio"); return true; }
+        return false;
       }
-      if (state.searchQuery) { searchClearBtn.click(); return true; }
-      if (state.authenticated && state.profileChosenInSession && state.tab !== "inicio") { switchTab("inicio"); return true; }
-      return false;
-    }
-  };
-  window.AshApp = window.PulseApp;
+    }),
+    writable: false,
+    configurable: false
+  });
+  Object.defineProperty(window, "AshApp", { value: window.PulseApp, writable: false, configurable: false });
 
   bindLoginForm();
   runBootSequence();
-  hydrateMassiveCatalog();
 })();

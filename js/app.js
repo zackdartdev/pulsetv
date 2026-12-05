@@ -57,35 +57,35 @@
     }
   ];
 
-  const REL = "https://github.com/zackdartdev/pulsetv/releases/download/v3.0.0";
+  const REL = "https://github.com/zackdartdev/pulsetv/releases/download/v4.0.0";
 
   const DOWNLOADS = {
     android: {
-      badge: "● Versão 3.0.0",
+      badge: "● Versão 4.0.0",
       size: "APK Universal · Mobile & TV",
       title: "PulseTV para Celular & Tablet Android",
-      desc: "Baixe direto no celular ou aponte a câmera para o QR Code ao lado. Depois de instalar, entre com seu código de acesso.",
+      desc: "Baixe direto no celular ou aponte a câmera para o QR Code ao lado. Entre com sua conta (e-mail, @usuário e senha) ou com o Google.",
       mainUrl: `${REL}/PulseTV-Android.apk`,
       mainLabel: "Baixar PulseTV Android (.apk)",
       variants: [
-        { label: "ARM64 Leve (64-bit)", url: `${REL}/PulseTV-3.0.0-ARM64.apk` }
+        { label: "ARM64 Leve (64-bit)", url: `${REL}/PulseTV-4.0.0-ARM64.apk` }
       ],
       steps: [
         "Aponte a câmera do celular para o QR Code ou toque em <strong>Baixar PulseTV Android</strong>.",
         "Abra o arquivo <code>PulseTV-Android.apk</code> e permita <strong>Instalar apps desconhecidos</strong>.",
-        `Abra o PulseTV, faça login com seu código de acesso e escolha seu perfil.`
+        "Abra o PulseTV, crie sua conta ou clique em <strong>Entrar com Google</strong> e escolha seu perfil."
       ],
       qr: "assets/qr/qr-android.svg",
       qrTitle: "Aponte a câmera do celular",
-      qrSub: "Baixa o instalador oficial v3.0.0 direto no telefone.",
+      qrSub: "Baixa o instalador oficial v4.0.0 direto no telefone.",
       showQrSwitch: true
     },
     firestick: {
-      badge: "● Versão 3.0.0",
+      badge: "● Versão 4.0.0",
       size: "APK 32 bits Leve · Fire OS",
       title: "PulseTV para Amazon Fire TV Stick",
-      desc: "Baixe a versão para Fire TV Stick e entre com seu código de acesso.",
-      mainUrl: `${REL}/PulseTV-3.0.0-FireStick.apk`,
+      desc: "Baixe a versão para Fire TV Stick e entre com sua conta PulseTV ou Google.",
+      mainUrl: `${REL}/PulseTV-4.0.0-FireStick.apk`,
       mainLabel: "Baixar versão Fire Stick (.apk)",
       variants: [
         { label: "Universal (.apk)", url: `${REL}/PulseTV-Android.apk` }
@@ -93,7 +93,7 @@
       steps: [
         "Na loja da Amazon no Fire Stick, instale o app gratuito <strong>Downloader</strong>.",
         "Ative a permissão de instalar apps pelo Downloader nas opções de desenvolvedor.",
-        `Escaneie o QR Code ao lado e faça login com seu código de acesso.`
+        "Escaneie o QR Code ao lado e faça login com sua conta."
       ],
       qr: "assets/qr/qr-firestick.svg",
       qrTitle: "QR Code · Fire TV Stick (32-bit)",
@@ -101,19 +101,19 @@
       showQrSwitch: false
     },
     androidtv: {
-      badge: "● Versão 3.0.0",
+      badge: "● Versão 4.0.0",
       size: "APK para TV",
       title: "PulseTV para Android TV & Google TV",
       desc: "Navegue no PulseTV com o controle remoto da sua TV.",
       mainUrl: `${REL}/PulseTV-Android.apk`,
       mainLabel: "Baixar para Android TV (.apk)",
       variants: [
-        { label: "32-bit TV Leve", url: `${REL}/PulseTV-3.0.0-FireStick.apk` }
+        { label: "32-bit TV Leve", url: `${REL}/PulseTV-4.0.0-FireStick.apk` }
       ],
       steps: [
         "Na Play Store da sua TV, instale o app <strong>Downloader</strong> ou Send Files to TV.",
         "Baixe o APK pelo botão ao lado ou escaneie o QR Code.",
-        `Abra o PulseTV e entre com seu código de acesso.`
+        "Abra o PulseTV e entre com sua conta ou Google."
       ],
       qr: "assets/qr/qr-android.svg",
       qrTitle: "QR Code · Android TV",
@@ -121,20 +121,19 @@
       showQrSwitch: false
     },
     windows: {
-      badge: "● Versão 3.0.0",
-      size: "Instalador Windows · 7 ao 11",
+      badge: "● Versão 4.0.0",
+      size: "Windows 64-bit & 32-bit · Motor 4K Nativo",
       title: "PulseTV para Windows (7 ao 11)",
-      desc: "Aplicativo nativo com janela cinema dedicada sem barras de navegador, compatível do Windows 7 ao Windows 11.",
-      mainUrl: `${REL}/Instalar-PulseTV-3.0.0.exe`,
-      mainLabel: "Baixar Instalador Windows (.exe)",
+      desc: "Aplicativo nativo com motor local 4K PT-BR integrado (TorrServer nativo + player dedicado) — reproduz filmes e séries sem precisar de Android.",
+      mainUrl: `${REL}/PulseTV-4.0.0-Win64.zip`,
+      mainLabel: "Baixar PulseTV Windows 64-bit (.zip)",
       variants: [
-        { label: "Portátil x64 (.zip)", url: `${REL}/PulseTV-3.0.0-Win64.zip` },
-        { label: "Portátil Win7 32-bit (.zip)", url: `${REL}/PulseTV-3.0.0-Win7-x86.zip` }
+        { label: "Portátil Win7/x86 32-bit (.zip)", url: `${REL}/PulseTV-4.0.0-Win7-x86.zip` }
       ],
       steps: [
-        "Baixe e execute <code>Instalar-PulseTV-3.0.0.exe</code> (ou extraia a versão Portátil).",
-        "O aplicativo abre automaticamente em janela dedicada.",
-        `Digite seu código de acesso e escolha seu perfil.`
+        "Extraia <code>PulseTV-4.0.0-Win64.zip</code> e abra <code>PulseTV.exe</code>.",
+        "O motor local 4K inicia automaticamente em segundo plano em janela cinema dedicada.",
+        "Entre com sua conta (@usuário + senha ou Google) e assista em 4K."
       ],
       qr: "assets/qr/qr-site.svg",
       qrTitle: "Abrir site oficial no celular",
@@ -142,19 +141,19 @@
       showQrSwitch: false
     },
     iphone: {
-      badge: "● Versão 3.0.0",
-      size: "Perfil iOS WebClip + WebApp",
+      badge: "● Versão 4.0.0",
+      size: "Perfil iOS WebClip + WebApp Universal",
       title: "PulseTV para iPhone (iOS)",
-      desc: "Abra no Safari ou adicione o PulseTV à Tela de Início.",
-      mainUrl: `${REL}/PulseTV-3.0.0-iPhone.mobileconfig`,
+      desc: "Abra no Safari ou adicione o PulseTV à Tela de Início com player web multi-servidor integrado.",
+      mainUrl: `${REL}/PulseTV-4.0.0-iPhone.mobileconfig`,
       mainLabel: "Baixar Perfil PulseTV iPhone",
       variants: [
         { label: "Abrir Direto no Safari", url: "app/index.html" }
       ],
       steps: [
-        "Baixe o perfil <code>PulseTV-3.0.0-iPhone.mobileconfig</code> ou toque em <strong>Abrir Direto no Safari</strong>.",
-        "No Safari, você também pode tocar em <em>Compartilhar › Adicionar à Tela de Início</em>.",
-        `Entre com seu código de acesso e aproveite.`
+        "Baixe o perfil <code>PulseTV-4.0.0-iPhone.mobileconfig</code> ou toque em <strong>Abrir Direto no Safari</strong>.",
+        "No Safari, toque em <em>Compartilhar › Adicionar à Tela de Início</em>.",
+        "Entre com sua conta ou Google e aproveite."
       ],
       qr: "assets/qr/qr-site.svg",
       qrTitle: "Abrir no iPhone",
@@ -201,93 +200,11 @@
     toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2800);
   }
 
-  const accessButtons = Array.from(document.querySelectorAll(".copy-code-btn"));
-  const accessStatus = document.getElementById("visitCodeStatus");
-  const codeFields = document.querySelectorAll("[data-visit-code]");
-  const codePattern = /^P[A-F0-9]{11}$/;
-  const visitorKey = "pulsetv_web_visitor_v1";
-  const codeKey = "pulsetv_web_access_code_v1";
-  let accessCode = "";
-  let visitorId;
-
-  function showAccessState(message, buttonText, disabled) {
-    accessStatus.textContent = message;
-    for (const button of accessButtons) {
-      button.disabled = disabled;
-      const label = button.querySelector(".copy-label");
-      if (label) {
-        label.textContent = buttonText;
-        button.setAttribute("aria-label", buttonText);
-      } else {
-        button.setAttribute("aria-label", accessCode ? "Código " + accessCode + ", copiar" : "Código de acesso. " + buttonText);
-      }
-    }
-  }
-
-  function showAccessCode(code) {
-    accessCode = code;
-    for (const field of codeFields) field.textContent = code;
-    showAccessState("Use este código no PulseTV em até três dispositivos.", "Copiar código", false);
-  }
-
-  async function requestAccessCode() {
-    showAccessState("Gerando seu código de acesso…", "Aguarde", true);
-    try {
-      const savedCode = localStorage.getItem(codeKey);
-      if (codePattern.test(savedCode || "")) {
-        showAccessCode(savedCode);
-        return;
-      }
-      visitorId ||= localStorage.getItem(visitorKey);
-    } catch (_) {
-      // In browsers with restricted storage, the code still works on this visit.
-    }
-
-    try {
-      if (!/^[a-f0-9-]{36}$/i.test(visitorId || "")) visitorId = crypto.randomUUID();
-      try { localStorage.setItem(visitorKey, visitorId); } catch (_) {}
-      const config = window.PULSE_SEED.supabase;
-      const response = await fetch(config.url + "/rest/v1/rpc/issue_pulse_web_code", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": config.anonKey,
-          "Authorization": "Bearer " + config.anonKey
-        },
-        body: JSON.stringify({ p_visitor_id: visitorId }),
-        signal: AbortSignal.timeout(8000)
-      });
-      if (!response.ok) throw new Error("Code service unavailable");
-      const result = await response.json();
-      if (!result.ok || !codePattern.test(result.code || "")) {
-        if (result.reason === "capacity") {
-          showAccessState("Todos os códigos desta rodada foram emitidos.", "Códigos esgotados", true);
-          return;
-        }
-        throw new Error("Code not issued");
-      }
-      try { localStorage.setItem(codeKey, result.code); } catch (_) {}
-      showAccessCode(result.code);
-    } catch (_) {
-      showAccessState("Não foi possível gerar seu código agora.", "Tentar novamente", false);
-    }
-  }
-
-  accessButtons.forEach((button) => {
-    button.addEventListener("click", async () => {
-      if (!accessCode) {
-        await requestAccessCode();
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(accessCode);
-        showToast("Código copiado. Use no login do PulseTV.");
-      } catch (_) {
-        showToast("Não foi possível copiar. Selecione o código e copie manualmente.");
-      }
-    });
-  });
-  if (accessStatus) requestAccessCode();
+  // Limpa códigos públicos antigos no armazenamento do visitante
+  try {
+    localStorage.removeItem("pulsetv_web_visitor_v1");
+    localStorage.removeItem("pulsetv_web_access_code_v1");
+  } catch (_) {}
 
   document.querySelectorAll(".copy-pix-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {

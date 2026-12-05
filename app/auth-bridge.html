@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PulseTV · Login Seguro com Google</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: radial-gradient(circle at top, #20090e 0%, #07070c 60%);
+      color: #fff; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .card {
+      width: 100%; max-width: 420px; padding: 30px 26px; border-radius: 24px;
+      background: rgba(18, 20, 28, 0.9); border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6); text-align: center;
+    }
+    h1 { margin: 0 0 10px; font-size: 1.35rem; }
+    p { margin: 0 0 20px; font-size: 0.92rem; line-height: 1.5; color: #cbd5e1; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; height: 48px; border: 0; border-radius: 14px; font-size: 0.96rem;
+      font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .btn-google { background: #fff; color: #111827; }
+    .btn-red { background: #e50914; color: #fff; margin-top: 12px; }
+    .err { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(229,9,20,0.16); color: #ff8a93; font-size: 0.84rem; }
+    .foot { margin-top: 18px; font-size: 0.74rem; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Pulse<span style="color:#E50914">TV</span> · Conta Google</h1>
+    <p id="statusMsg">Conecte sua conta Google oficial para retornar automaticamente ao aplicativo PulseTV.</p>
+    <button type="button" id="googleBtn" class="btn btn-google">Continuar com Google</button>
+    <a id="returnLink" class="btn btn-red" href="#" hidden>Voltar para o PulseTV</a>
+    <div id="errBox" class="err" hidden></div>
+    <div class="foot">© 2026 Zack Studios · Firebase Auth + Zack Bytepass™</div>
+  </div>
+
+  <script src="catalog_seed.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+    const params = new URLSearchParams(window.location.search);
+    const nonce = (params.get("nonce") || sessionStorage.getItem("ptv_bridge_nonce") || "").trim();
+    if (nonce) sessionStorage.setItem("ptv_bridge_nonce", nonce);
+
+    const statusMsg = document.getElementById("statusMsg");
+    const errBox = document.getElementById("errBox");
+    const googleBtn = document.getElementById("googleBtn");
+    const returnLink = document.getElementById("returnLink");
+
+    const showErr = (m) => { errBox.textContent = m; errBox.hidden = false; };
+
+    if (!nonce || nonce.length < 16) {
+      showErr("Parâmetro de segurança (nonce) ausente. Inicie o login novamente pelo aplicativo PulseTV.");
+      googleBtn.disabled = true;
+    }
+
+    const fbApp = initializeApp(window.PULSE_SEED.firebase);
+    const auth = getAuth(fbApp);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+
+    async function authGate(action, idToken, extra) {
+      const cfg = window.PULSE_SEED.supabase;
+      const res = await fetch(`${cfg.url}/functions/v1/pulse-auth-gate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": cfg.anonKey },
+        body: JSON.stringify(Object.assign({ action, idToken, deviceModel: "Android APK (Google)" }, extra || {}))
+      });
+      return await res.json();
+    }
+
+    async function handoffUser(user) {
+      statusMsg.textContent = "Validando sessão segura…";
+      const idToken = await user.getIdToken(true);
+      const sync = await authGate("google_sync", idToken);
+      if (!sync || !sync.ok || !sync.session_token) {
+        throw new Error((sync && sync.reason) || "Conta não autorizada.");
+      }
+      const ho = await authGate("create_handoff", idToken, {
+        nonce: nonce,
+        sessionToken: sync.session_token
+      });
+      if (!ho || !ho.ok || !ho.code) {
+        throw new Error((ho && ho.reason) || "Falha ao gerar retorno seguro.");
+      }
+      sessionStorage.removeItem("ptv_bridge_nonce");
+      const deepLink = `pulsetv://auth?code=${encodeURIComponent(ho.code)}&nonce=${encodeURIComponent(nonce)}`;
+      statusMsg.textContent = "Login aprovado! Retornando ao PulseTV…";
+      googleBtn.hidden = true;
+      returnLink.href = deepLink;
+      returnLink.hidden = false;
+      window.location.href = deepLink;
+    }
+
+    getRedirectResult(auth).then((res) => {
+      if (res && res.user) handoffUser(res.user).catch((e) => showErr(e.message));
+    }).catch(() => {});
+
+    googleBtn.onclick = async () => {
+      errBox.hidden = true;
+      statusMsg.textContent = "Abrindo autenticação oficial do Google…";
+      try {
+        const res = await signInWithPopup(auth, provider);
+        await handoffUser(res.user);
+      } catch (err) {
+        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          await signInWithRedirect(auth, provider);
+        } else {
+          showErr((err && err.message) || "Erro no login com Google.");
+        }
+      }
+    };
+  </script>
+</body>
+</html>

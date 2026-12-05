@@ -47,16 +47,8 @@
       </nav>
 
       <div class="nav-actions">
-        <button type="button" class="code-pill copy-code-btn" disabled aria-label="Código de acesso">
-          <span class="code-pill-label">Código</span>
-          <strong class="mono" data-visit-code>…</strong>
-          <svg class="icon-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <rect x="7" y="7" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.6"/>
-            <path d="M13 5V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          </svg>
-        </button>
-        <a class="btn btn-glass btn-sm nav-web" href="app/index.html" target="_blank" rel="noopener">Abrir no navegador</a>
-        <a class="btn btn-primary btn-sm nav-download" href="#baixar">Baixar</a>
+        <a class="btn btn-glass btn-sm nav-web" href="app/index.html" target="_blank" rel="noopener">Entrar / Criar Conta</a>
+        <a class="btn btn-primary btn-sm nav-download" href="#baixar">Baixar v4.0</a>
         <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Abrir menu">
           <span></span><span></span>
         </button>
@@ -68,10 +60,10 @@
       <a href="#streamings">O que assistir</a>
       <a href="#telas-reais">Telas reais da interface</a>
       <a href="#youtube">YouTube incluso</a>
-      <a href="#funcoes">Todas as funções v3.0</a>
+      <a href="#funcoes">Todas as funções v4.0</a>
       <a href="#dispositivos">Aparelhos e Em Breve</a>
       <a href="app/index.html">Abrir PulseTV direto no Navegador</a>
-      <a href="#baixar" class="drawer-cta">Baixar e ver seu código</a>
+      <a href="#baixar" class="drawer-cta">Baixar PulseTV v4.0</a>
     </div>
   </header>
 
@@ -168,23 +160,18 @@
           </div>
         </div>
 
-        <!-- Código de acesso da primeira visita -->
-        <div class="vip-pass" id="codigo-de-acesso">
+        <!-- Acesso protegido por Conta Pessoal (Firebase + Hash + Google) -->
+        <div class="vip-pass" id="conta-segura">
           <div class="vip-pass-left">
-            <span class="vip-label">Seu código de acesso</span>
+            <span class="vip-label">Conta Pessoal Protegida · v4.0</span>
             <div class="vip-code-row">
-              <span class="vip-code mono" data-visit-code>…</span>
+              <span class="vip-code mono" style="font-size:1.05rem;letter-spacing:0.04em">E-MAIL · @USER · GOOGLE</span>
             </div>
-            <p class="vip-note" id="visitCodeStatus" role="status">Gerando seu código de acesso…</p>
-            <noscript>Ative o JavaScript para emitir seu código.</noscript>
+            <p class="vip-note" role="status">Autenticação oficial Firebase com hash criptográfico PBKDF2-SHA256 + Bcrypt e proteção Zack Bytepass™.</p>
           </div>
-          <button type="button" class="btn btn-glass copy-code-btn" disabled>
-            <svg class="icon-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <rect x="7" y="7" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M13 5V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-            <span class="copy-label">Copiar código</span>
-          </button>
+          <a class="btn btn-primary" style="white-space:nowrap;padding-inline:22px" href="app/index.html" target="_blank" rel="noopener">
+            <span>Entrar ou Criar Conta</span>
+          </a>
         </div>
       </div>
     </section>
@@ -231,7 +218,7 @@
               <li>Retome o que estava vendo em Continuar Assistindo.</li>
               <li>Escolha áudio e legendas conforme a disponibilidade do título.</li>
               <li>Crie até seis perfis, proteja o seu com PIN e configure um perfil infantil.</li>
-              <li>Use seu código de acesso em até três aparelhos.</li>
+              <li>Entre com sua conta (@usuário, e-mail e senha) ou Google em qualquer aparelho.</li>
             </ul>
           </article>
         </div>
@@ -359,7 +346,7 @@
               </div>
               <div class="mosaic-meta">
                 <span class="mono mosaic-tag">LOGIN PROTEGIDO</span>
-                <strong>Tela de acesso por código</strong>
+                <strong>Login Firebase + Hash + Google</strong>
               </div>
             </button>
 
@@ -409,7 +396,7 @@
                   <span class="perk-check">✓</span>
                   <div>
                     <strong>Já incluso no seu login</strong>
-                    <span>Entre com seu código de acesso para usar o aplicativo.</span>
+                    <span>Entre com sua conta pessoal ou Google para usar o aplicativo.</span>
                   </div>
                 </div>
                 <div class="yt-perk">
@@ -466,7 +453,7 @@
                   <span class="step-num mono">1</span>
                   <div>
                     <strong>Abra o PulseTV</strong>
-                    <p>Faça login com seu código de acesso e escolha seu perfil.</p>
+                    <p>Entre com sua conta pessoal ou Google e escolha seu perfil.</p>
                   </div>
                 </li>
                 <li>
@@ -494,7 +481,7 @@
     <section class="section" id="funcoes" tabindex="-1">
       <div class="container">
         <div class="section-head reveal">
-          <span class="kicker mono">ARQUITETURA PULSETV v3.0</span>
+          <span class="kicker mono">ARQUITETURA PULSETV v4.0</span>
           <h2>Cada detalhe pensado para você só apertar play.</h2>
           <p class="section-sub">
             Explore o que dá para fazer no PulseTV antes e durante a reprodução.
@@ -611,7 +598,7 @@
         <div class="devices-grid">
           <article class="glass-card device-card reveal">
             <div class="device-top">
-              <span class="status-pill status-live">● Disponível · v3.0.0</span>
+              <span class="status-pill status-live">● Disponível · v4.0.0</span>
               <span class="mono device-arch">APK</span>
             </div>
             <h3>Celular &amp; Tablet Android</h3>
@@ -620,7 +607,7 @@
 
           <article class="glass-card device-card reveal">
             <div class="device-top">
-              <span class="status-pill status-live">● Disponível · v3.0.0</span>
+              <span class="status-pill status-live">● Disponível · v4.0.0</span>
               <span class="mono device-arch">TV</span>
             </div>
             <h3>Android TV &amp; Google TV</h3>
@@ -629,7 +616,7 @@
 
           <article class="glass-card device-card reveal">
             <div class="device-top">
-              <span class="status-pill status-live">● Disponível · v3.0.0</span>
+              <span class="status-pill status-live">● Disponível · v4.0.0</span>
               <span class="mono device-arch">32-bit</span>
             </div>
             <h3>Amazon Fire TV Stick</h3>
@@ -638,7 +625,7 @@
 
           <article class="glass-card device-card reveal">
             <div class="device-top">
-              <span class="status-pill status-live">● Disponível · v3.0.0</span>
+              <span class="status-pill status-live">● Disponível · v4.0.0</span>
               <span class="mono device-arch">Win7–11</span>
             </div>
             <h3>Windows (do 7 ao 11)</h3>
@@ -647,7 +634,7 @@
 
           <article class="glass-card device-card reveal">
             <div class="device-top">
-              <span class="status-pill status-live">● Disponível · v3.0.0</span>
+              <span class="status-pill status-live">● Disponível · v4.0.0</span>
               <span class="mono device-arch">iOS</span>
             </div>
             <h3>iPhone (iOS)</h3>
@@ -694,30 +681,26 @@
       <div class="container">
         <div class="section-head reveal">
           <span class="kicker mono">BAIXE AGORA &amp; COMECE EM SEGUNDOS</span>
-          <h2>Aponte o celular para o QR Code e entre com seu código.</h2>
+          <h2>Aponte o celular para o QR Code e entre com sua conta.</h2>
           <p class="section-sub">
-            Escolha seu aparelho abaixo. No celular Android, basta abrir a câmera e apontar para o QR Code para baixar o APK v3.0.0 na hora.
+            Escolha seu aparelho abaixo. Disponível em v4.0.0 para Android, Windows (com motor 4K integrado), Android TV, Fire Stick, iPhone e Web.
           </p>
         </div>
 
         <div class="download-layout">
           <aside class="glass-panel ticket-panel reveal">
             <div class="ticket-glow" aria-hidden="true"></div>
-            <span class="ticket-kicker mono">PASSE DE ACESSO EXCLUSIVO</span>
-            <h3>Entre usando este código</h3>
+            <span class="ticket-kicker mono">ACESSO PROTEGIDO · FIREBASE + HASH</span>
+            <h3>Entre com sua conta ou Google</h3>
             <p class="ticket-desc">
-              Digite este código na tela de login do PulseTV. Você pode usar o mesmo em até três dispositivos.
+              Crie sua conta gratuita com <strong>@usuário, e-mail e senha (Hash)</strong> ou conecte direto com sua <strong>conta Google</strong> em todas as plataformas.
             </p>
 
             <div class="ticket-code-box">
-              <span class="ticket-code mono" data-visit-code>…</span>
-              <button type="button" class="btn btn-primary copy-code-btn" disabled>
-                <svg class="icon-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <rect x="7" y="7" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.6"/>
-                  <path d="M13 5V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                </svg>
-                <span class="copy-label">Copiar código</span>
-              </button>
+              <span class="ticket-code mono" style="font-size:0.95rem">FIREBASE · HASH · GOOGLE</span>
+              <a class="btn btn-primary" style="white-space:nowrap;padding-inline:22px" href="app/index.html" target="_blank" rel="noopener">
+                <span>Abrir Web App</span>
+              </a>
             </div>
 
             <div class="ticket-preview">
@@ -728,11 +711,11 @@
             <div class="ticket-steps">
               <div class="t-step">
                 <span class="t-num mono">01</span>
-                <span>Baixe e instale o PulseTV no seu aparelho.</span>
+                <span>Baixe e instale o PulseTV v4.0 no seu aparelho ou abra na Web.</span>
               </div>
               <div class="t-step">
                 <span class="t-num mono">02</span>
-                <span>Na tela de login, digite seu código de acesso.</span>
+                <span>Crie sua conta com @usuário, e-mail e senha segura ou clique em Entrar com Google.</span>
               </div>
               <div class="t-step">
                 <span class="t-num mono">03</span>
@@ -753,7 +736,7 @@
             <div class="dl-body">
               <div class="dl-info">
                 <div class="dl-meta">
-                  <span class="status-pill status-live" id="dlBadge">● Versão 3.0.0</span>
+                  <span class="status-pill status-live" id="dlBadge">● Versão 4.0.0</span>
                   <span class="mono dl-size" id="dlSize">APK Universal</span>
                 </div>
 
@@ -766,7 +749,7 @@
                   <a
                     id="dlMainBtn"
                     class="btn btn-primary btn-lg"
-                    href="https://github.com/zackdartdev/pulsetv/releases/download/v3.0.0/PulseTV-Android.apk"
+                    href="https://github.com/zackdartdev/pulsetv/releases/download/v4.0.0/PulseTV-Android.apk"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -784,7 +767,7 @@
                   <ol id="dlSteps">
                     <li>Aponte a câmera do celular para o QR Code ou toque em <strong>Baixar PulseTV Android</strong>.</li>
                     <li>Abra o arquivo <code>PulseTV-Android.apk</code> e permita <strong>Instalar apps desconhecidos</strong>.</li>
-                    <li>Abra o PulseTV, entre com seu código de acesso e escolha seu perfil.</li>
+                    <li>Abra o PulseTV, entre com sua conta ou Google e escolha seu perfil.</li>
                   </ol>
                 </div>
               </div>
@@ -800,7 +783,7 @@
                   >
                 </div>
                 <strong class="qr-title" id="dlQrTitle">Aponte a câmera do celular</strong>
-                <p class="qr-sub" id="dlQrSub">Baixa o instalador oficial v3.0.0 direto no telefone.</p>
+                <p class="qr-sub" id="dlQrSub">Baixa o instalador oficial v4.0.0 direto no telefone.</p>
                 <div class="qr-switch" id="qrSwitch" role="group" aria-label="Escolha a versão do QR Code">
                   <button type="button" class="qr-pill is-active" aria-pressed="true" data-qr="assets/qr/qr-android.svg" data-qr-title="Android Universal" data-qr-sub="Funciona em qualquer celular, tablet ou TV Android.">Universal</button>
                   <button type="button" class="qr-pill" aria-pressed="false" data-qr="assets/qr/qr-arm64.svg" data-qr-title="Android ARM64 Leve" data-qr-sub="Compilação otimizada 64 bits para celulares modernos.">ARM64 Leve</button>
@@ -824,12 +807,12 @@
         <div class="faq-list">
           <div class="faq-item glass-card reveal">
             <button type="button" class="faq-q" aria-expanded="false">
-              <span>Como funciona o código de acesso?</span>
+              <span>Como funciona o login seguro com Firebase, Hash e Google?</span>
               <span class="faq-icon" aria-hidden="true">+</span>
             </button>
             <div class="faq-answer" inert>
               <div class="faq-a">
-                <p>O site gera um código na sua primeira visita e recupera o mesmo quando você volta neste navegador. Use o código na tela de login do PulseTV em até três dispositivos. Códigos já emitidos também continuam válidos.</p>
+                <p>No PulseTV v4.0, cada pessoa cria sua própria conta com <strong>@usuário, e-mail e senha</strong> (protegida por hash criptográfico PBKDF2-SHA256 + Bcrypt) ou entra com um toque usando sua <strong>conta Google</strong> via Firebase Auth. O acesso é validado no servidor em todas as plataformas.</p>
               </div>
             </div>
           </div>
@@ -865,7 +848,7 @@
             </button>
             <div class="faq-answer" inert>
               <div class="faq-a">
-                <p>Sim! Na versão 3.0.0 toda a interface mobile foi desenhada sob medida com barra de navegação inferior fixa, grade responsiva de 3 colunas e proteção total contra qualquer corte ou vazamento lateral.</p>
+                <p>Sim! Na versão 4.0.0 toda a interface mobile foi desenhada sob medida com barra de navegação inferior fixa, grade responsiva de 3 colunas e proteção total contra qualquer corte ou vazamento lateral.</p>
               </div>
             </div>
           </div>
@@ -915,7 +898,7 @@
         <img src="assets/icons/favicon.svg" alt="" width="28" height="28">
         <div>
           <strong>PulseTV</strong>
-          <span>v3.0.0 Android, TV, Fire Stick, iPhone &amp; Windows</span>
+          <span>v4.0.0 Android, TV, Fire Stick, iPhone, Windows &amp; Web</span>
         </div>
       </div>
 
