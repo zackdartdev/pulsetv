@@ -2574,6 +2574,17 @@
   });
   Object.defineProperty(window, "AshApp", { value: window.PulseApp, writable: false, configurable: false });
 
+  if (window.PulseAuth && typeof window.PulseAuth.onChange === "function") {
+    window.PulseAuth.onChange((user) => {
+      if (!user) {
+        state.profileChosenInSession = false;
+        enforceAuthLock();
+      } else {
+        startHydrationIfVerified();
+      }
+    });
+  }
+
   bindLoginForm();
   runBootSequence();
 })();
