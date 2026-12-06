@@ -57,18 +57,18 @@
     }
   ];
 
-  const REL = "https://github.com/zackdartdev/pulsetv/releases/download/v4.0.0";
+  const REL = "https://github.com/zackdartdev/pulsetv/releases/download/v4.1.0";
 
   const DOWNLOADS = {
     android: {
-      badge: "● Versão 4.0.0",
+      badge: "● Versão 4.1.0",
       size: "APK Universal · Mobile & TV",
       title: "PulseTV para Celular & Tablet Android",
       desc: "Baixe direto no celular ou aponte a câmera para o QR Code ao lado. Entre com sua conta (e-mail, @usuário e senha) ou com o Google.",
       mainUrl: `${REL}/PulseTV-Android.apk`,
       mainLabel: "Baixar PulseTV Android (.apk)",
       variants: [
-        { label: "ARM64 Leve (64-bit)", url: `${REL}/PulseTV-4.0.0-ARM64.apk` }
+        { label: "ARM64 Leve (64-bit)", url: `${REL}/PulseTV-4.1.0-ARM64.apk` }
       ],
       steps: [
         "Aponte a câmera do celular para o QR Code ou toque em <strong>Baixar PulseTV Android</strong>.",
@@ -77,15 +77,15 @@
       ],
       qr: "assets/qr/qr-android.svg",
       qrTitle: "Aponte a câmera do celular",
-      qrSub: "Baixa o instalador oficial v4.0.0 direto no telefone.",
+      qrSub: "Baixa o instalador oficial v4.1.0 direto no telefone.",
       showQrSwitch: true
     },
     firestick: {
-      badge: "● Versão 4.0.0",
+      badge: "● Versão 4.1.0",
       size: "APK 32 bits Leve · Fire OS",
       title: "PulseTV para Amazon Fire TV Stick",
       desc: "Baixe a versão para Fire TV Stick e entre com sua conta PulseTV ou Google.",
-      mainUrl: `${REL}/PulseTV-4.0.0-FireStick.apk`,
+      mainUrl: `${REL}/PulseTV-4.1.0-FireStick.apk`,
       mainLabel: "Baixar versão Fire Stick (.apk)",
       variants: [
         { label: "Universal (.apk)", url: `${REL}/PulseTV-Android.apk` }
@@ -101,14 +101,14 @@
       showQrSwitch: false
     },
     androidtv: {
-      badge: "● Versão 4.0.0",
+      badge: "● Versão 4.1.0",
       size: "APK para TV",
       title: "PulseTV para Android TV & Google TV",
       desc: "Navegue no PulseTV com o controle remoto da sua TV.",
       mainUrl: `${REL}/PulseTV-Android.apk`,
       mainLabel: "Baixar para Android TV (.apk)",
       variants: [
-        { label: "32-bit TV Leve", url: `${REL}/PulseTV-4.0.0-FireStick.apk` }
+        { label: "32-bit TV Leve", url: `${REL}/PulseTV-4.1.0-FireStick.apk` }
       ],
       steps: [
         "Na Play Store da sua TV, instale o app <strong>Downloader</strong> ou Send Files to TV.",
@@ -121,17 +121,17 @@
       showQrSwitch: false
     },
     windows: {
-      badge: "● Versão 4.0.0",
+      badge: "● Versão 4.1.0",
       size: "Windows 64-bit & 32-bit · Motor 4K Nativo",
       title: "PulseTV para Windows (7 ao 11)",
       desc: "Aplicativo nativo com motor local 4K PT-BR integrado (TorrServer nativo + player dedicado) — reproduz filmes e séries sem precisar de Android.",
-      mainUrl: `${REL}/PulseTV-4.0.0-Win64.zip`,
+      mainUrl: `${REL}/PulseTV-4.1.0-Win64.zip`,
       mainLabel: "Baixar PulseTV Windows 64-bit (.zip)",
       variants: [
-        { label: "Portátil Win7/x86 32-bit (.zip)", url: `${REL}/PulseTV-4.0.0-Win7-x86.zip` }
+        { label: "Portátil Win7/x86 32-bit (.zip)", url: `${REL}/PulseTV-4.1.0-Win7-x86.zip` }
       ],
       steps: [
-        "Extraia <code>PulseTV-4.0.0-Win64.zip</code> e abra <code>PulseTV.exe</code>.",
+        "Extraia <code>PulseTV-4.1.0-Win64.zip</code> e abra <code>PulseTV.exe</code>.",
         "O motor local 4K inicia automaticamente em segundo plano em janela cinema dedicada.",
         "Entre com sua conta (@usuário + senha ou Google) e assista em 4K."
       ],
@@ -141,17 +141,17 @@
       showQrSwitch: false
     },
     iphone: {
-      badge: "● Versão 4.0.0",
+      badge: "● Versão 4.1.0",
       size: "Perfil iOS WebClip + WebApp Universal",
       title: "PulseTV para iPhone (iOS)",
       desc: "Abra no Safari ou adicione o PulseTV à Tela de Início com player web multi-servidor integrado.",
-      mainUrl: `${REL}/PulseTV-4.0.0-iPhone.mobileconfig`,
+      mainUrl: `${REL}/PulseTV-4.1.0-iPhone.mobileconfig`,
       mainLabel: "Baixar Perfil PulseTV iPhone",
       variants: [
         { label: "Abrir Direto no Safari", url: "app/index.html" }
       ],
       steps: [
-        "Baixe o perfil <code>PulseTV-4.0.0-iPhone.mobileconfig</code> ou toque em <strong>Abrir Direto no Safari</strong>.",
+        "Baixe o perfil <code>PulseTV-4.1.0-iPhone.mobileconfig</code> ou toque em <strong>Abrir Direto no Safari</strong>.",
         "No Safari, toque em <em>Compartilhar › Adicionar à Tela de Início</em>.",
         "Entre com sua conta ou Google e aproveite."
       ],

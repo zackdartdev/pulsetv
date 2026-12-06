@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PULSETV v4.0 — CURATED CINEMA SEED (PT-BR 1º LUGAR) + FIREBASE & SUPABASE AUTH
+   PULSETV v4.1 — CURATED CINEMA SEED (PT-BR 1º LUGAR) + ZERO-KEY EDGE GATEWAY
    © 2026 Zack Studios. Todos os direitos reservados.
    ========================================================================== */
 window.PULSE_SEED = {
@@ -11,9 +11,8 @@ window.PULSE_SEED = {
     messagingSenderId: "990698012694",
     appId: "1:990698012694:web:379742098fe2a15e15b537"
   },
-  supabase: {
-    url: "https://syfhhzukheucdtxukucs.supabase.co",
-    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN5ZmhoenVraGV1Y2R0eHVrdWNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MTcxOTEsImV4cCI6MjExMTI5MzE5MX0.7_ML7o23FnMnJazlL5M_I1W3SGEvMe9e_xoeOYtYWKY"
+  api: {
+    gateUrl: "https://syfhhzukheucdtxukucs.supabase.co/functions/v1/pulse-auth-gate"
   },
 
   platforms: [
@@ -459,6 +458,167 @@ window.PULSE_SEED = {
       stream: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
     },
     {
+      id: "tt7366338", type: "series", name: "Chernobyl", ptTitle: "Chernobyl", year: "2019", rating: "9.3",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Max", genres: ["Drama", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt7366338/img", background: "https://images.metahub.space/background/medium/tt7366338/img",
+      cast: "Jared Harris, Stellan Skarsgård, Emily Watson",
+      desc: "Em abril de 1986, uma explosão na usina nuclear de Chernobyl desencadeia uma das piores catástrofes da história, revelando coragem heroica e encobrimentos políticos."
+    },
+    {
+      id: "tt3032476", type: "series", name: "Better Call Saul", ptTitle: "Better Call Saul", year: "2022", rating: "9.0",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Netflix", genres: ["Drama", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt3032476/img", background: "https://images.metahub.space/background/medium/tt3032476/img",
+      cast: "Bob Odenkirk, Rhea Seehorn, Jonathan Banks",
+      desc: "Antes de se tornar o advogado criminal Saul Goodman de Breaking Bad, Jimmy McGill tenta conquistar seu espaço na advocacia enquanto mergulha no submundo de Albuquerque."
+    },
+    {
+      id: "tt5753856", type: "series", name: "Dark", ptTitle: "Dark", year: "2020", rating: "8.7",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Netflix", genres: ["Ficção", "Suspense", "Drama"],
+      poster: "https://images.metahub.space/poster/small/tt5753856/img", background: "https://images.metahub.space/background/medium/tt5753856/img",
+      cast: "Louis Hofmann, Lisa Vicari, Andreas Pietschmann",
+      desc: "O desaparecimento de duas crianças em uma cidade alemã expõe segredos de quatro famílias e uma conspiração de viagens no tempo que atravessa gerações."
+    },
+    {
+      id: "tt11198330", type: "series", name: "House of the Dragon", ptTitle: "A Casa do Dragão", year: "2024", rating: "8.4",
+      quality: "4K Dolby Vision", audio: "Dublado PT-BR + Dual", platform: "Max", genres: ["Ação", "Drama", "Ficção"],
+      poster: "https://images.metahub.space/poster/small/tt11198330/img", background: "https://images.metahub.space/background/medium/tt11198330/img",
+      cast: "Matt Smith, Emma D'Arcy, Olivia Cooke",
+      desc: "Duzentos anos antes de Game of Thrones, a poderosa Casa Targaryen enfrenta uma sangrenta guerra civil pelo Trono de Ferro."
+    },
+    {
+      id: "tt0460681", type: "series", name: "Supernatural", ptTitle: "Sobrenatural (Supernatural)", year: "2020", rating: "8.4",
+      quality: "1080p Full HD", audio: "Dublado PT-BR + Dual", platform: "Max", genres: ["Ação", "Terror", "Ficção", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt0460681/img", background: "https://images.metahub.space/background/medium/tt0460681/img",
+      cast: "Jared Padalecki, Jensen Ackles, Misha Collins",
+      desc: "Os irmãos Sam e Dean Winchester cruzam os Estados Unidos em um Impala 67 caçando demônios, fantasmas e ameaças apocalípticas."
+    },
+    {
+      id: "tt9813792", type: "series", name: "From", ptTitle: "Origem (From)", year: "2024", rating: "7.8",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Globoplay", genres: ["Terror", "Suspense", "Ficção"],
+      poster: "https://images.metahub.space/poster/small/tt9813792/img", background: "https://images.metahub.space/background/medium/tt9813792/img",
+      cast: "Harold Perrineau, Catalina Sandino Moreno, Eion Bailey",
+      desc: "Uma cidade misteriosa aprisiona todos que passam por sua estrada — e, ao cair da noite, criaturas aterrorizantes saem da floresta."
+    },
+    {
+      id: "tt0773262", type: "series", name: "Dexter", ptTitle: "Dexter", year: "2013", rating: "8.6",
+      quality: "1080p HD", audio: "Dublado PT-BR + Dual", platform: "Paramount+", genres: ["Drama", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt0773262/img", background: "https://images.metahub.space/background/medium/tt0773262/img",
+      cast: "Michael C. Hall, Jennifer Carpenter, David Zayas",
+      desc: "Analista forense da polícia de Miami durante o dia, Dexter Morgan leva uma vida dupla como justiceiro implacável que caça criminosos impunes à noite."
+    },
+    {
+      id: "tt0455275", type: "series", name: "Prison Break", ptTitle: "Prison Break: Em Busca da Verdade", year: "2017", rating: "8.3",
+      quality: "1080p Full HD", audio: "Dublado PT-BR + Dual", platform: "Disney+", genres: ["Ação", "Drama", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt0455275/img", background: "https://images.metahub.space/background/medium/tt0455275/img",
+      cast: "Wentworth Miller, Dominic Purcell, Sarah Wayne Callies",
+      desc: "Um engenheiro brilhante tatua a planta de uma prisão de segurança máxima no próprio corpo para resgatar o irmão condenado injustamente."
+    },
+    {
+      id: "tt2306299", type: "series", name: "Vikings", ptTitle: "Vikings", year: "2020", rating: "8.5",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Netflix", genres: ["Ação", "Drama"],
+      poster: "https://images.metahub.space/poster/small/tt2306299/img", background: "https://images.metahub.space/background/medium/tt2306299/img",
+      cast: "Travis Fimmel, Katheryn Winnick, Gustaf Skarsgård",
+      desc: "A saga lendária de Ragnar Lothbrok, o guerreiro escandinavo que desafia tradições para explorar terras distantes e conquistar reinos."
+    },
+    {
+      id: "tt2707408", type: "series", name: "Narcos", ptTitle: "Narcos", year: "2017", rating: "8.8",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Netflix", genres: ["Drama", "Ação", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt2707408/img", background: "https://images.metahub.space/background/medium/tt2707408/img",
+      cast: "Wagner Moura, Pedro Pascal, Boyd Holbrook",
+      desc: "A ascensão e queda do poderoso cartel de Medellín liderado por Pablo Escobar e a caçada implacável dos agentes da DEA."
+    },
+    {
+      id: "tt0386676", type: "series", name: "The Office", ptTitle: "The Office (EUA)", year: "2013", rating: "9.0",
+      quality: "1080p HD", audio: "Dublado PT-BR + Dual", platform: "Prime Video", genres: ["Comédia"],
+      poster: "https://images.metahub.space/poster/small/tt0386676/img", background: "https://images.metahub.space/background/medium/tt0386676/img",
+      cast: "Steve Carell, John Krasinski, Jenna Fischer, Rainn Wilson",
+      desc: "O cotidiano hilário e constrangedor dos funcionários da filial de Scranton da empresa de papel Dunder Mifflin sob o comando de Michael Scott."
+    },
+    {
+      id: "tt0108778", type: "series", name: "Friends", ptTitle: "Friends", year: "2004", rating: "8.9",
+      quality: "4K Remaster", audio: "Dublado PT-BR + Dual", platform: "Max", genres: ["Comédia", "Romance"],
+      poster: "https://images.metahub.space/poster/small/tt0108778/img", background: "https://images.metahub.space/background/medium/tt0108778/img",
+      cast: "Jennifer Aniston, Courteney Cox, Lisa Kudrow, Matt LeBlanc, Matthew Perry, David Schwimmer",
+      desc: "Seis amigos inseparáveis enfrentam os altos e baixos da vida adulta, carreira e relacionamentos em Nova York."
+    },
+    {
+      id: "tt1520211", type: "series", name: "The Walking Dead", ptTitle: "The Walking Dead", year: "2022", rating: "8.1",
+      quality: "1080p Full HD", audio: "Dublado PT-BR + Dual", platform: "Disney+", genres: ["Terror", "Drama", "Ação"],
+      poster: "https://images.metahub.space/poster/small/tt1520211/img", background: "https://images.metahub.space/background/medium/tt1520211/img",
+      cast: "Andrew Lincoln, Norman Reedus, Melissa McBride",
+      desc: "O xerife Rick Grimes acorda de um coma em um mundo devastado por mortos-vivos e lidera um grupo de sobreviventes em busca de segurança."
+    },
+    {
+      id: "tt0411008", type: "series", name: "Lost", ptTitle: "Lost", year: "2010", rating: "8.3",
+      quality: "1080p Full HD", audio: "Dublado PT-BR + Dual", platform: "Disney+", genres: ["Ficção", "Suspense", "Drama"],
+      poster: "https://images.metahub.space/poster/small/tt0411008/img", background: "https://images.metahub.space/background/medium/tt0411008/img",
+      cast: "Matthew Fox, Evangeline Lilly, Josh Holloway, Terry O'Quinn",
+      desc: "Sobreviventes do voo Oceanic 815 caem em uma ilha tropical repleta de fenômenos inexplicáveis e segredos antigos."
+    },
+    {
+      id: "tt1475582", type: "series", name: "Sherlock", ptTitle: "Sherlock", year: "2017", rating: "9.1",
+      quality: "1080p Full HD", audio: "Dublado PT-BR + Dual", platform: "Prime Video", genres: ["Suspense", "Drama"],
+      poster: "https://images.metahub.space/poster/small/tt1475582/img", background: "https://images.metahub.space/background/medium/tt1475582/img",
+      cast: "Benedict Cumberbatch, Martin Freeman, Andrew Scott",
+      desc: "Uma releitura contemporânea do detetive Sherlock Holmes e do Dr. John Watson desvendando crimes geniais na Londres moderna."
+    },
+    {
+      id: "tt4158110", type: "series", name: "Mr. Robot", ptTitle: "Mr. Robot", year: "2019", rating: "8.5",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Prime Video", genres: ["Drama", "Suspense", "Ficção"],
+      poster: "https://images.metahub.space/poster/small/tt4158110/img", background: "https://images.metahub.space/background/medium/tt4158110/img",
+      cast: "Rami Malek, Christian Slater, Carly Chaikin",
+      desc: "Um brilhante engenheiro de cibersegurança com transtorno de ansiedade é recrutado por um grupo hacker para derrubar o maior conglomerado financeiro do mundo."
+    },
+    {
+      id: "tt2085059", type: "series", name: "Black Mirror", ptTitle: "Black Mirror", year: "2025", rating: "8.7",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Netflix", genres: ["Ficção", "Suspense", "Drama"],
+      poster: "https://images.metahub.space/poster/small/tt2085059/img", background: "https://images.metahub.space/background/medium/tt2085059/img",
+      cast: "Antologia de ficção científica",
+      desc: "Histórias independentes e provocativas que exploram o lado sombrio da tecnologia moderna e da natureza humana."
+    },
+    {
+      id: "tt1632701", type: "series", name: "Suits", ptTitle: "Suits: Homens de Terno", year: "2019", rating: "8.4",
+      quality: "1080p HD", audio: "Dublado PT-BR + Dual", platform: "Netflix", genres: ["Drama", "Comédia"],
+      poster: "https://images.metahub.space/poster/small/tt1632701/img", background: "https://images.metahub.space/background/medium/tt1632701/img",
+      cast: "Gabriel Macht, Patrick J. Adams, Rick Hoffman",
+      desc: "Mesmo sem diploma de direito, o jovem prodígio Mike Ross é contratado pelo lendário advogado Harvey Specter em um dos maiores escritórios de Nova York."
+    },
+    {
+      id: "tt2467372", type: "series", name: "Brooklyn Nine-Nine", ptTitle: "Brooklyn Nine-Nine", year: "2021", rating: "8.4",
+      quality: "1080p HD", audio: "Dublado PT-BR + Dual", platform: "Netflix", genres: ["Comédia", "Ação"],
+      poster: "https://images.metahub.space/poster/small/tt2467372/img", background: "https://images.metahub.space/background/medium/tt2467372/img",
+      cast: "Andy Samberg, Andre Braugher, Terry Crews, Stephanie Beatriz",
+      desc: "O detetive talentoso e imaturo Jake Peralta entra em choque hilário com o novo capitão rigoroso da 99ª delegacia do Brooklyn."
+    },
+    {
+      id: "tt0412142", type: "series", name: "House", ptTitle: "Dr. House", year: "2012", rating: "8.7",
+      quality: "1080p HD", audio: "Dublado PT-BR + Dual", platform: "Prime Video", genres: ["Drama", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt0412142/img", background: "https://images.metahub.space/background/medium/tt0412142/img",
+      cast: "Hugh Laurie, Lisa Edelstein, Omar Epps, Robert Sean Leonard",
+      desc: "O brilhante e antissocial médico Gregory House lidera uma equipe de diagnósticos resolvendo mistérios clínicos impossíveis."
+    },
+    {
+      id: "tt0149460", type: "series", subKind: "desenho", name: "Futurama", ptTitle: "Futurama", year: "2025", rating: "8.5",
+      quality: "1080p HD", audio: "Dublado PT-BR + Dual", platform: "Disney+", genres: ["Animação", "Comédia", "Ficção"],
+      poster: "https://images.metahub.space/poster/small/tt0149460/img", background: "https://images.metahub.space/background/medium/tt0149460/img",
+      cast: "Philip J. Fry, Leela, Bender",
+      desc: "Um entregador de pizza congelado por acidente em 1999 acorda mil anos no futuro e passa a trabalhar na nave de entregas Planeta Expresso."
+    },
+    {
+      id: "tt2560140", type: "series", subKind: "anime", name: "Attack on Titan", ptTitle: "Attack on Titan (Shingeki no Kyojin)", year: "2023", rating: "9.1",
+      quality: "1080p Full HD", audio: "Dublado PT-BR + Dual", platform: "Crunchyroll", genres: ["Animação", "Ação", "Drama", "Ficção"],
+      poster: "https://images.metahub.space/poster/small/tt2560140/img", background: "https://images.metahub.space/background/medium/tt2560140/img",
+      cast: "Eren Yeager, Mikasa Ackerman, Armin Arlert",
+      desc: "Cercada por muralhas gigantes para se proteger de titãs devoradores, a humanidade entra em guerra quando a muralha externa é destruída."
+    },
+    {
+      id: "tt0877057", type: "series", subKind: "anime", name: "Death Note", ptTitle: "Death Note", year: "2007", rating: "8.9",
+      quality: "1080p HD", audio: "Dublado PT-BR + Dual", platform: "Netflix", genres: ["Animação", "Suspense", "Drama"],
+      poster: "https://images.metahub.space/poster/small/tt0877057/img", background: "https://images.metahub.space/background/medium/tt0877057/img",
+      cast: "Light Yagami, L, Ryuk",
+      desc: "Um estudante brilhante encontra um caderno sobrenatural capaz de matar qualquer pessoa cujo nome seja escrito nele, iniciando um jogo mortal contra o detetive L."
+    },
+    {
       id: "tt5180504",
       type: "series",
       name: "The Witcher",
@@ -860,6 +1020,97 @@ window.PULSE_SEED = {
       cast: "Lupita Nyong'o, Pedro Pascal, Kit Connor",
       desc: "Após um naufrágio, a robô inteligente Roz fica presa em uma ilha desabitada e precisa aprender a se adaptar ao ambiente hostil enquanto cria um filhote de ganso órfão.",
       stream: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+    },
+    {
+      id: "tt0462538", type: "movie", subKind: "desenho", name: "The Simpsons Movie", ptTitle: "Os Simpsons: O Filme", year: "2007", rating: "7.3",
+      quality: "1080p Full HD", audio: "Dublado PT-BR Clássico", platform: "Disney+", kids: true, genres: ["Animação", "Comédia"],
+      poster: "https://images.metahub.space/poster/small/tt0462538/img", background: "https://images.metahub.space/background/medium/tt0462538/img",
+      cast: "Homer, Marge, Bart, Lisa e Maggie Simpson",
+      desc: "Depois que Homer polui acidentalmente o lago de Springfield, a cidade inteira é isolada sob uma cúpula gigante e a família Simpson precisa salvar todos."
+    },
+    {
+      id: "tt0330793", type: "movie", franchise: "Marvel", name: "The Punisher", ptTitle: "O Justiceiro (Filme)", year: "2004", rating: "6.4",
+      quality: "1080p Full HD", audio: "Dublado PT-BR + Dual", platform: "Disney+ · Marvel", genres: ["Marvel", "Ação", "Drama", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt0330793/img", background: "https://images.metahub.space/background/medium/tt0330793/img",
+      cast: "Thomas Jane, John Travolta, Rebecca Romijn",
+      desc: "Após ter sua família massacrada por um poderoso chefe do crime, o ex-agente do FBI Frank Castle assume a identidade implacável de O Justiceiro."
+    },
+    {
+      id: "tt10872600", type: "movie", franchise: "Marvel", name: "Spider-Man: No Way Home", ptTitle: "Homem-Aranha: Sem Volta Para Casa", year: "2021", rating: "8.2",
+      quality: "4K IMAX", audio: "Dublado PT-BR + Dual", platform: "Disney+ · Marvel", genres: ["Marvel", "Ação", "Ficção"],
+      poster: "https://images.metahub.space/poster/small/tt10872600/img", background: "https://images.metahub.space/background/medium/tt10872600/img",
+      cast: "Tom Holland, Zendaya, Benedict Cumberbatch, Andrew Garfield, Tobey Maguire",
+      desc: "Com sua identidade revelada, Peter Parker pede ajuda ao Doutor Estranho, mas um feitiço dá errado e abre o Multiverso trazendo vilões de outras realidades."
+    },
+    {
+      id: "tt1843866", type: "movie", franchise: "Marvel", name: "Captain America: The Winter Soldier", ptTitle: "Capitão América: O Soldado Invernal", year: "2014", rating: "7.7",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Disney+ · Marvel", genres: ["Marvel", "Ação", "Ficção", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt1843866/img", background: "https://images.metahub.space/background/medium/tt1843866/img",
+      cast: "Chris Evans, Scarlett Johansson, Sebastian Stan, Anthony Mackie",
+      desc: "Steve Rogers descobre uma conspiração dentro da S.H.I.E.L.D. e precisa enfrentar um assassino misterioso do seu passado: o Soldado Invernal."
+    },
+    {
+      id: "tt0371746", type: "movie", franchise: "Marvel", name: "Iron Man", ptTitle: "Homem de Ferro", year: "2008", rating: "7.9",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Disney+ · Marvel", genres: ["Marvel", "Ação", "Ficção"],
+      poster: "https://images.metahub.space/poster/small/tt0371746/img", background: "https://images.metahub.space/background/medium/tt0371746/img",
+      cast: "Robert Downey Jr., Gwyneth Paltrow, Jeff Bridges",
+      desc: "Mantido refém em uma caverna, o bilionário gênio Tony Stark constrói uma armadura de alta tecnologia para escapar e decide combater o mal como o Homem de Ferro."
+    },
+    {
+      id: "tt3501632", type: "movie", franchise: "Marvel", name: "Thor: Ragnarok", ptTitle: "Thor: Ragnarok", year: "2017", rating: "7.9",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Disney+ · Marvel", genres: ["Marvel", "Ação", "Comédia", "Ficção"],
+      poster: "https://images.metahub.space/poster/small/tt3501632/img", background: "https://images.metahub.space/background/medium/tt3501632/img",
+      cast: "Chris Hemsworth, Tom Hiddleston, Cate Blanchett, Mark Ruffalo",
+      desc: "Prisioneiro do outro lado do universo sem seu martelo, Thor precisa vencer uma batalha de gladiadores contra o Hulk e voltar a tempo de salvar Asgard de Hela."
+    },
+    {
+      id: "tt0468569", type: "movie", name: "The Dark Knight", ptTitle: "Batman: O Cavaleiro das Trevas", year: "2008", rating: "9.0",
+      quality: "4K IMAX", audio: "Dublado PT-BR + Dual", platform: "Max", genres: ["Ação", "Drama", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt0468569/img", background: "https://images.metahub.space/background/medium/tt0468569/img",
+      cast: "Christian Bale, Heath Ledger, Aaron Eckhart, Gary Oldman",
+      desc: "Com a ajuda de Jim Gordon e Harvey Dent, Batman enfrenta o caos absoluto instaurado em Gotham pelo genial e anárquico Coringa."
+    },
+    {
+      id: "tt0816692", type: "movie", name: "Interstellar", ptTitle: "Interestelar", year: "2014", rating: "8.7",
+      quality: "4K IMAX", audio: "Dublado PT-BR + Dual", platform: "Max", genres: ["Ficção", "Drama", "Ação"],
+      poster: "https://images.metahub.space/poster/small/tt0816692/img", background: "https://images.metahub.space/background/medium/tt0816692/img",
+      cast: "Matthew McConaughey, Anne Hathaway, Jessica Chastain",
+      desc: "Com a Terra à beira do colapso, um grupo de exploradores atravessa um buraco de minhoca no espaço para encontrar um novo lar para a humanidade."
+    },
+    {
+      id: "tt1375666", type: "movie", name: "Inception", ptTitle: "A Origem", year: "2010", rating: "8.8",
+      quality: "4K HDR", audio: "Dublado PT-BR + Dual", platform: "Max", genres: ["Ação", "Ficção", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt1375666/img", background: "https://images.metahub.space/background/medium/tt1375666/img",
+      cast: "Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Tom Hardy",
+      desc: "Dom Cobb é um ladrão especializado em roubar segredos do subconsciente durante o sono — e recebe a missão impossível de implantar uma ideia."
+    },
+    {
+      id: "tt0133093", type: "movie", name: "The Matrix", ptTitle: "Matrix", year: "1999", rating: "8.7",
+      quality: "4K Dolby Vision", audio: "Dublado PT-BR + Dual", platform: "Max", genres: ["Ação", "Ficção"],
+      poster: "https://images.metahub.space/poster/small/tt0133093/img", background: "https://images.metahub.space/background/medium/tt0133093/img",
+      cast: "Keanu Reeves, Laurence Fishburne, Carrie-Anne Moss",
+      desc: "Um hacker descobre que a realidade é uma simulação criada por máquinas e se junta à rebelião para libertar a humanidade."
+    },
+    {
+      id: "tt22022452", type: "movie", subKind: "desenho", name: "Inside Out 2", ptTitle: "Divertida Mente 2", year: "2024", rating: "7.6",
+      quality: "4K HDR", audio: "Dublado PT-BR", platform: "Disney+", kids: true, genres: ["Animação", "Comédia", "Drama"],
+      poster: "https://images.metahub.space/poster/small/tt22022452/img", background: "https://images.metahub.space/background/medium/tt22022452/img",
+      cast: "Alegria, Tristeza, Ansiedade, Inveja, Tédio e Vergonha",
+      desc: "A mente da agora adolescente Riley passa por uma reforma repentina quando novas emoções — lideradas pela Ansiedade — chegam à sala de controle."
+    },
+    {
+      id: "tt15398776", type: "movie", name: "Oppenheimer", ptTitle: "Oppenheimer", year: "2023", rating: "8.3",
+      quality: "4K IMAX", audio: "Dublado PT-BR + Dual", platform: "Prime Video", genres: ["Drama", "Suspense"],
+      poster: "https://images.metahub.space/poster/small/tt15398776/img", background: "https://images.metahub.space/background/medium/tt15398776/img",
+      cast: "Cillian Murphy, Emily Blunt, Matt Damon, Robert Downey Jr.",
+      desc: "A história do físico J. Robert Oppenheimer e seu papel decisivo na criação da bomba atômica durante o Projeto Manhattan."
+    },
+    {
+      id: "tt1745960", type: "movie", name: "Top Gun: Maverick", ptTitle: "Top Gun: Maverick", year: "2022", rating: "8.2",
+      quality: "4K IMAX", audio: "Dublado PT-BR + Dual", platform: "Paramount+", genres: ["Ação", "Drama"],
+      poster: "https://images.metahub.space/poster/small/tt1745960/img", background: "https://images.metahub.space/background/medium/tt1745960/img",
+      cast: "Tom Cruise, Miles Teller, Jennifer Connelly",
+      desc: "Depois de mais de trinta anos como um dos melhores aviadores da Marinha, Pete 'Maverick' Mitchell retorna à escola Top Gun para treinar pilotos em uma missão extrema."
     },
     {
       id: "tt15239678",

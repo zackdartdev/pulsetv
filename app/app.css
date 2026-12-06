@@ -1801,3 +1801,35 @@ button {
   background: #000000;
 }
 .web-player-stage [hidden] { display: none !important; }
+
+.auth-forgot-link {
+  width: 100%;
+  margin-top: 2px;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-forgot-link:hover { color: var(--text-primary); }
+
+.security-alert-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 20px 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(229, 9, 20, 0.16);
+  border: 1px solid rgba(255, 77, 90, 0.48);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+.security-alert-bar[hidden] { display: none !important; }
+.security-alert-actions { display: flex; align-items: center; gap: 8px; }

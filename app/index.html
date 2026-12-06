@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>PulseTV · Cinema Unificado 4K</title>
   <link rel="stylesheet" href="fonts/manrope.css">
   <link rel="stylesheet" href="app.css">
@@ -81,6 +82,8 @@
           <span id="loginBtnLabel">Entrar com Segurança</span>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
         </button>
+
+        <button type="button" id="forgotPasswordBtn" class="auth-forgot-link" data-focusable>Esqueci minha senha (link expira em 15 min)</button>
       </form>
 
       <!-- Formulário de Cadastro (Usuário + E-mail + Senha + Confirmar via Hash) -->
@@ -136,7 +139,7 @@
       <div class="auth-footer-meta">
         <span>© 2026 Zack Studios · Propriedade Única</span>
         <span>•</span>
-        <span>Zack Bytepass™ ZBP-400</span>
+        <span>Zack Bytepass™ ZBP-410</span>
       </div>
     </div>
   </div>
@@ -310,6 +313,17 @@
           </button>
         </div>
       </header>
+
+      <div id="securityAlertBar" class="security-alert-bar" hidden role="alert">
+        <div class="security-alert-text">
+          <strong>⚠️ Alerta de Segurança:</strong>
+          <span id="securityAlertMsg">Novo acesso detectado em sua conta.</span>
+        </div>
+        <div class="security-alert-actions">
+          <button type="button" id="ackSecurityAlertBtn" class="btn-glass-xs">Fui eu</button>
+          <button type="button" id="revokeAllSessionsBtn" class="btn-crimson-sm">Encerrar todas sessões</button>
+        </div>
+      </div>
 
       <main id="mainContent" class="main-stage" tabindex="-1"></main>
 

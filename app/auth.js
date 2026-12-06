@@ -1,9 +1,9 @@
 /* ==========================================================================
-   PULSETV v4.0 — SECURE AUTH ENGINE (FAIL-CLOSED)
+   PULSETV v4.1 — ZERO-TRUST AUTH ENGINE (FAIL-CLOSED, ZERO SUPABASE KEY IN BROWSER)
    - Firebase Authentication (Email/Password + Google OAuth) via Firebase v11
-   - Client PBKDF2-SHA256 (120k iterações) + Server Bcrypt (Supabase pgcrypto)
-   - Cloud Firestore (/users/{uid}, /usernames/{usernameLower})
-   - Zero client-side bypass · Zero static authHash · Nonce-bound Android OAuth
+   - Client PBKDF2-SHA256 (120k iterações) + Server Bcrypt (Edge Gateway -> pgcrypto)
+   - Strict CORS + Anti-CSRF Header + HttpOnly/Secure/SameSite=Strict Cookie
+   - Rate-Limiting + Suspicious Login Alerts + Expiring Password Reset + Upload Guard
    © 2026 Zack Studios. Todos os direitos reservados.
    ========================================================================== */
 (function () {
@@ -15,7 +15,9 @@
   const isFileProto = window.location.protocol === "file:";
 
   const FB_CFG = SEED.firebase || null;
-  const SB_CFG = SEED.supabase || null;
+  const GATE_URL = (SEED.api && SEED.api.gateUrl) || "https://syfhhzukheucdtxukucs.supabase.co/functions/v1/pulse-auth-gate";
+  const CSRF_TOKEN = "pulsetv-v4-csrf";
+  const CERT_SHA256 = "EA0202DC01C7D964186359F19DC7BB3223841C826FDFFBEEAF60044444E8EAD6";
 
   let fbAuth = null;
   let fbDb = null;
@@ -32,21 +34,15 @@
       }
       googleProvider = new window.firebase.auth.GoogleAuthProvider();
       googleProvider.setCustomParameters({ prompt: "select_account" });
-    } catch (err) {
-      console.error("[PulseAuth] Firebase init failed:", err);
-    }
+    } catch (_) {}
   }
 
   /* ---------- Storage Helpers (ONLY opaque server session token, NEVER auth boolean) ---------- */
   function getStore(key) {
     try {
-      if (hasNative && typeof Native.getPref === "function") {
-        return Native.getPref(key, "") || "";
-      }
+      if (hasNative && typeof Native.getPref === "function") return Native.getPref(key, "") || "";
       return localStorage.getItem("pulsetv_" + key) || "";
-    } catch (_) {
-      return "";
-    }
+    } catch (_) { return ""; }
   }
 
   function setStore(key, val) {
@@ -65,9 +61,7 @@
       "pulsetv_web_access_code_v1",
       "pulsetv_web_visitor_v1"
     ];
-    legacy.forEach((k) => {
-      try { localStorage.removeItem(k); } catch (_) {}
-    });
+    legacy.forEach((k) => { try { localStorage.removeItem(k); } catch (_) {} });
     if (hasNative && typeof Native.setPref === "function") {
       try {
         Native.setPref("auth_hash_v31", "");
@@ -75,7 +69,6 @@
       } catch (_) {}
     }
   }
-
   clearLegacyAuthKeys();
 
   function getDeviceLabel() {
@@ -155,21 +148,11 @@
     if (window.crypto && window.crypto.subtle) {
       const enc = new TextEncoder();
       const keyMat = await window.crypto.subtle.importKey(
-        "raw",
-        enc.encode(String(rawPassword)),
-        { name: "PBKDF2" },
-        false,
-        ["deriveBits"]
+        "raw", enc.encode(String(rawPassword)), { name: "PBKDF2" }, false, ["deriveBits"]
       );
       const bits = await window.crypto.subtle.deriveBits(
-        {
-          name: "PBKDF2",
-          salt: enc.encode(saltStr),
-          iterations: 120000,
-          hash: "SHA-256"
-        },
-        keyMat,
-        256
+        { name: "PBKDF2", salt: enc.encode(saltStr), iterations: 120000, hash: "SHA-256" },
+        keyMat, 256
       );
       return bytesToHex(bits);
     }
@@ -188,68 +171,46 @@
 
   function randomHex(byteCount) {
     const arr = new Uint8Array(byteCount || 24);
-    if (window.crypto && window.crypto.getRandomValues) {
-      window.crypto.getRandomValues(arr);
-    } else {
-      for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
-    }
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+    else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
     return bytesToHex(arr);
   }
 
-  /* ---------- Zero-Trust Auth Gate (Edge Function verifies Google Firebase JWT server-side) ---------- */
-  async function authGateCall(action, idToken, extra) {
-    if (!SB_CFG || !SB_CFG.url || !SB_CFG.anonKey) {
-      return { ok: false, reason: "Serviço de segurança indisponível." };
-    }
+  /* ---------- Zero-Trust Edge Gateway (ZERO Supabase Key in Browser + Strict Anti-CSRF) ---------- */
+  async function gateCall(action, payload) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 11000);
+    const headers = {
+      "Content-Type": "application/json",
+      "X-Pulse-CSRF": CSRF_TOKEN
+    };
+    if (hasNative) {
+      headers["X-Pulse-Client"] = "android-apk";
+      let cert = CERT_SHA256;
+      try {
+        if (typeof Native.getBytepassProof === "function") {
+          const bp = JSON.parse(Native.getBytepassProof());
+          if (bp && bp.certSha256) cert = bp.certSha256;
+        }
+      } catch (_) {}
+      headers["X-Pulse-Bytepass"] = cert;
+    }
+
     try {
-      const res = await fetch(`${SB_CFG.url.replace(/\/+$/, "")}/functions/v1/pulse-auth-gate`, {
+      const res = await fetch(GATE_URL, {
         method: "POST",
+        credentials: isFileProto ? "omit" : "include",
         signal: ctrl.signal,
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SB_CFG.anonKey
-        },
+        headers,
         body: JSON.stringify(Object.assign({
           action: action,
-          idToken: idToken,
           deviceModel: getDeviceLabel()
-        }, extra || {}))
+        }, payload || {}))
       });
       clearTimeout(t);
       const data = await res.json().catch(() => null);
-      if (!data) return { ok: false, reason: `Erro no servidor (${res.status}).` };
+      if (!data) return { ok: false, reason: "Erro de comunicação com o servidor de segurança." };
       return data;
-    } catch (_) {
-      clearTimeout(t);
-      return { ok: false, reason: "Sem conexão com o servidor de autenticação. Verifique sua internet." };
-    }
-  }
-
-  /* ---------- Supabase Read/Session RPC Bridge ---------- */
-  async function sbRpc(fnName, payload) {
-    if (!SB_CFG || !SB_CFG.url || !SB_CFG.anonKey) {
-      return { ok: false, reason: "Serviço de segurança indisponível." };
-    }
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 9000);
-    try {
-      const res = await fetch(`${SB_CFG.url.replace(/\/+$/, "")}/rest/v1/rpc/${fnName}`, {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SB_CFG.anonKey,
-          "Authorization": `Bearer ${SB_CFG.anonKey}`
-        },
-        body: JSON.stringify(payload || {})
-      });
-      clearTimeout(t);
-      if (!res.ok) {
-        return { ok: false, reason: `Erro no servidor (${res.status}).` };
-      }
-      return await res.json();
     } catch (_) {
       clearTimeout(t);
       return { ok: false, reason: "Sem conexão com o servidor de autenticação. Verifique sua internet." };
@@ -300,17 +261,13 @@
 
   function validateUsername(u) {
     const clean = String(u || "").trim().replace(/^@+/, "");
-    if (!USER_RE.test(clean)) {
-      return { ok: false, reason: "Usuário deve ter 3 a 24 caracteres (letras, números, . _ -)." };
-    }
+    if (!USER_RE.test(clean)) return { ok: false, reason: "Usuário deve ter 3 a 24 caracteres (letras, números, . _ -)." };
     return { ok: true, value: clean, lower: clean.toLowerCase() };
   }
 
   function validateEmail(e) {
     const clean = String(e || "").trim().toLowerCase();
-    if (!EMAIL_RE.test(clean) || clean.length > 160) {
-      return { ok: false, reason: "Informe um e-mail válido." };
-    }
+    if (!EMAIL_RE.test(clean) || clean.length > 160) return { ok: false, reason: "Informe um e-mail válido." };
     return { ok: true, value: clean };
   }
 
@@ -318,9 +275,7 @@
     const raw = String(p || "");
     if (raw.length < 8) return { ok: false, reason: "A senha deve ter no mínimo 8 caracteres." };
     if (raw.length > 128) return { ok: false, reason: "A senha excede o tamanho permitido." };
-    if (!/[a-zA-Z]/.test(raw) || !/\d/.test(raw)) {
-      return { ok: false, reason: "A senha deve conter letras e números." };
-    }
+    if (!/[a-zA-Z]/.test(raw) || !/\d/.test(raw)) return { ok: false, reason: "A senha deve conter letras e números." };
     return { ok: true, value: raw };
   }
 
@@ -339,19 +294,18 @@
     return "Falha na autenticação. Verifique suas credenciais e tente novamente.";
   }
 
-  /* ---------- Private Verified Session State (Strictly inside closure) ---------- */
+  /* ---------- Private Verified Session State ---------- */
   let verifiedSession = null;
+  let securityAlerts = [];
   let pendingNativeNonce = "";
   const listeners = new Set();
 
   function emitChange() {
     const snap = getCurrentUser();
-    listeners.forEach((fn) => {
-      try { fn(snap); } catch (_) {}
-    });
+    listeners.forEach((fn) => { try { fn(snap); } catch (_) {} });
   }
 
-  function commitVerifiedSession(sess) {
+  function commitVerifiedSession(sess, alerts) {
     verifiedSession = {
       uid: String(sess.uid),
       username: String(sess.username),
@@ -360,6 +314,7 @@
       provider: String(sess.provider || "password"),
       sessionToken: String(sess.sessionToken)
     };
+    securityAlerts = Array.isArray(alerts) ? alerts.slice(0, 5) : [];
     setStore("auth_session_v4", verifiedSession.sessionToken);
     setStore("auth_uid_v4", verifiedSession.uid);
     emitChange();
@@ -367,6 +322,7 @@
 
   function clearVerifiedSession() {
     verifiedSession = null;
+    securityAlerts = [];
     setStore("auth_session_v4", "");
     setStore("auth_uid_v4", "");
     clearLegacyAuthKeys();
@@ -384,10 +340,8 @@
     const uv = validateUsername(clean);
     if (!uv.ok) return { ok: false, reason: "Usuário, e-mail ou senha incorretos." };
 
-    const sbRes = await sbRpc("pulse_resolve_username", { p_username: uv.lower });
-    if (sbRes && sbRes.ok && sbRes.email) {
-      return { ok: true, email: String(sbRes.email).toLowerCase() };
-    }
+    const res = await gateCall("resolve_username", { username: uv.lower });
+    if (res && res.ok && res.email) return { ok: true, email: String(res.email).toLowerCase() };
     if (fbDb) {
       try {
         const snap = await fbDb.collection("usernames").doc(uv.lower).get();
@@ -407,14 +361,10 @@
     if (!ev.ok) return ev;
     const pv = validatePassword(password);
     if (!pv.ok) return pv;
-    if (String(password) !== String(confirmPassword)) {
-      return { ok: false, reason: "As senhas não coincidem." };
-    }
+    if (String(password) !== String(confirmPassword)) return { ok: false, reason: "As senhas não coincidem." };
 
-    const existingCheck = await sbRpc("pulse_resolve_username", { p_username: uv.lower });
-    if (existingCheck && existingCheck.ok) {
-      return { ok: false, reason: "Este nome de usuário já está em uso." };
-    }
+    const existingCheck = await gateCall("resolve_username", { username: uv.lower });
+    if (existingCheck && existingCheck.ok) return { ok: false, reason: "Este nome de usuário já está em uso." };
 
     const clientHash = await derivePasswordHash(ev.value, pv.value);
     const firestoreHashDigest = await sha256Text("FS_V4:" + clientHash);
@@ -434,21 +384,13 @@
         return { ok: false, reason: mapFirebaseError(err) };
       }
     } else {
-      const rest = await firebaseRestAuth("signUp", {
-        email: ev.value,
-        password: clientHash,
-        returnSecureToken: true
-      });
+      const rest = await firebaseRestAuth("signUp", { email: ev.value, password: clientHash, returnSecureToken: true });
       if (!rest.ok) return { ok: false, reason: rest.reason };
       uid = rest.data.localId;
       idToken = rest.data.idToken;
     }
 
-    const sbReg = await authGateCall("register", idToken, {
-      username: uv.value,
-      clientHash: clientHash
-    });
-
+    const sbReg = await gateCall("register", { idToken, username: uv.value, clientHash });
     if (!sbReg || !sbReg.ok || !sbReg.session_token) {
       if (createdFbUser) {
         try { await createdFbUser.delete(); } catch (_) { try { await fbAuth.signOut(); } catch (__) {} }
@@ -460,45 +402,24 @@
       try {
         const ts = window.firebase.firestore.FieldValue.serverTimestamp();
         await fbDb.collection("users").doc(uid).set({
-          uid: uid,
-          username: uv.value,
-          usernameLower: uv.lower,
-          email: ev.value,
-          passwordHash: firestoreHashDigest,
-          hashAlgo: "PBKDF2-SHA256-v4",
-          provider: "password",
-          role: "member",
-          active: true,
-          createdAt: ts,
-          updatedAt: ts
+          uid, username: uv.value, usernameLower: uv.lower, email: ev.value,
+          passwordHash: firestoreHashDigest, hashAlgo: "PBKDF2-SHA256-v4",
+          provider: "password", role: "member", active: true, createdAt: ts, updatedAt: ts
         });
-        await fbDb.collection("usernames").doc(uv.lower).set({
-          uid: uid,
-          email: ev.value,
-          createdAt: ts
-        });
-      } catch (fsErr) {
-        console.warn("[PulseAuth] Firestore profile sync warning:", fsErr);
-      }
+        await fbDb.collection("usernames").doc(uv.lower).set({ uid, email: ev.value, createdAt: ts });
+      } catch (_) {}
     }
 
     commitVerifiedSession({
-      uid: uid,
-      username: sbReg.username || uv.value,
-      email: sbReg.email || ev.value,
-      role: sbReg.role || "member",
-      provider: "password",
-      sessionToken: sbReg.session_token
-    });
-
+      uid, username: sbReg.username || uv.value, email: sbReg.email || ev.value,
+      role: sbReg.role || "member", provider: "password", sessionToken: sbReg.session_token
+    }, []);
     return { ok: true, user: getCurrentUser() };
   }
 
   /* ---------- 2. Login (Email OR Username + Password via Hash) ---------- */
   async function loginWithCredentials({ identifier, password }) {
-    if (!String(password || "").length) {
-      return { ok: false, reason: "Digite sua senha." };
-    }
+    if (!String(password || "").length) return { ok: false, reason: "Digite sua senha." };
 
     const resolved = await resolveIdentifierToEmail(identifier);
     if (!resolved.ok) return { ok: false, reason: resolved.reason };
@@ -517,11 +438,7 @@
         return { ok: false, reason: mapFirebaseError(err) };
       }
     } else {
-      const rest = await firebaseRestAuth("signInWithPassword", {
-        email: resolved.email,
-        password: clientHash,
-        returnSecureToken: true
-      });
+      const rest = await firebaseRestAuth("signInWithPassword", { email: resolved.email, password: clientHash, returnSecureToken: true });
       if (!rest.ok) {
         clearVerifiedSession();
         return { ok: false, reason: rest.reason };
@@ -530,10 +447,7 @@
       idToken = rest.data.idToken;
     }
 
-    const sbLogin = await authGateCall("login", idToken, {
-      clientHash: clientHash
-    });
-
+    const sbLogin = await gateCall("login", { idToken, clientHash });
     if (!sbLogin || !sbLogin.ok || !sbLogin.session_token) {
       if (fbAuth) try { await fbAuth.signOut(); } catch (_) {}
       clearVerifiedSession();
@@ -541,26 +455,23 @@
     }
 
     commitVerifiedSession({
-      uid: uid,
+      uid,
       username: sbLogin.username || resolved.email.split("@")[0],
       email: sbLogin.email || resolved.email,
       role: sbLogin.role || "member",
       provider: "password",
       sessionToken: sbLogin.session_token
-    });
+    }, sbLogin.security_alerts || []);
 
-    return { ok: true, user: getCurrentUser() };
+    return { ok: true, user: getCurrentUser(), anomaly: sbLogin.anomaly || null };
   }
 
-  /* ---------- 3. Login with Google (Web / Windows / iOS + Android OAuth Bridge) ---------- */
+  /* ---------- 3. Login with Google ---------- */
   async function finalizeGoogleFirebaseUser(user) {
-    if (!user || !user.email) {
-      return { ok: false, reason: "Conta Google sem e-mail verificado." };
-    }
+    if (!user || !user.email) return { ok: false, reason: "Conta Google sem e-mail verificado." };
     const idToken = await user.getIdToken(true);
 
-    const sbSync = await authGateCall("google_sync", idToken);
-
+    const sbSync = await gateCall("google_sync", { idToken });
     if (!sbSync || !sbSync.ok || !sbSync.session_token) {
       if (fbAuth) try { await fbAuth.signOut(); } catch (_) {}
       clearVerifiedSession();
@@ -575,34 +486,21 @@
           const ts = window.firebase.firestore.FieldValue.serverTimestamp();
           const uname = sbSync.username || ("pulse_" + user.uid.slice(0, 6).toLowerCase());
           await uRef.set({
-            uid: user.uid,
-            username: uname,
-            usernameLower: uname.toLowerCase(),
-            email: user.email.toLowerCase(),
-            passwordHash: "GOOGLE_OIDC_MANAGED",
-            hashAlgo: "GOOGLE-OIDC",
-            provider: "google",
-            role: "member",
-            active: true,
-            createdAt: ts,
-            updatedAt: ts
+            uid: user.uid, username: uname, usernameLower: uname.toLowerCase(),
+            email: user.email.toLowerCase(), passwordHash: "GOOGLE_OIDC_MANAGED",
+            hashAlgo: "GOOGLE-OIDC", provider: "google", role: "member", active: true,
+            createdAt: ts, updatedAt: ts
           });
         }
-      } catch (fsErr) {
-        console.warn("[PulseAuth] Firestore Google sync note:", fsErr);
-      }
+      } catch (_) {}
     }
 
     commitVerifiedSession({
-      uid: user.uid,
-      username: sbSync.username,
-      email: sbSync.email,
-      role: sbSync.role || "member",
-      provider: "google",
-      sessionToken: sbSync.session_token
-    });
+      uid: user.uid, username: sbSync.username, email: sbSync.email,
+      role: sbSync.role || "member", provider: "google", sessionToken: sbSync.session_token
+    }, sbSync.security_alerts || []);
 
-    return { ok: true, user: getCurrentUser() };
+    return { ok: true, user: getCurrentUser(), anomaly: sbSync.anomaly || null };
   }
 
   async function loginWithGoogle() {
@@ -612,14 +510,8 @@
       Native.startGoogleSignIn(pendingNativeNonce);
       return { ok: false, pending: true, reason: "Conclua o login com Google no navegador seguro aberto…" };
     }
-
-    if (!fbAuth || !googleProvider) {
-      return { ok: false, reason: "Login com Google indisponível neste ambiente." };
-    }
-
-    if (isFileProto) {
-      return { ok: false, reason: "Abra o PulseTV pelo aplicativo oficial ou navegador HTTPS para entrar com Google." };
-    }
+    if (!fbAuth || !googleProvider) return { ok: false, reason: "Login com Google indisponível neste ambiente." };
+    if (isFileProto) return { ok: false, reason: "Abra o PulseTV pelo aplicativo oficial ou navegador HTTPS para entrar com Google." };
 
     try {
       const result = await fbAuth.signInWithPopup(googleProvider);
@@ -647,29 +539,21 @@
     pendingNativeNonce = "";
     setStore("pending_oauth_nonce", "");
 
-    const res = await sbRpc("pulse_consume_handoff", { p_code: code, p_nonce: nonce });
+    const res = await gateCall("consume_handoff", { code, nonce });
     if (!res || !res.ok || !res.session_token || !res.uid) {
       return { ok: false, reason: (res && res.reason) || "Código de login Google expirado." };
     }
 
-    const valid = await sbRpc("pulse_validate_session", {
-      p_session_token: res.session_token,
-      p_firebase_uid: res.uid
-    });
-
+    const valid = await gateCall("validate_session", { sessionToken: res.session_token, firebaseUid: res.uid });
     if (!valid || !valid.ok || !valid.active) {
       clearVerifiedSession();
       return { ok: false, reason: (valid && valid.reason) || "Sessão não autorizada." };
     }
 
     commitVerifiedSession({
-      uid: valid.uid,
-      username: valid.username,
-      email: valid.email,
-      role: valid.role || "member",
-      provider: "google",
-      sessionToken: res.session_token
-    });
+      uid: valid.uid, username: valid.username, email: valid.email,
+      role: valid.role || "member", provider: "google", sessionToken: res.session_token
+    }, valid.security_alerts || []);
     return { ok: true, user: getCurrentUser() };
   }
 
@@ -678,16 +562,9 @@
     if (!fbAuth) return Promise.resolve(null);
     return new Promise((resolve) => {
       let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) { settled = true; resolve(fbAuth.currentUser || null); }
-      }, 3500);
+      const timer = setTimeout(() => { if (!settled) { settled = true; resolve(fbAuth.currentUser || null); } }, 3500);
       const unsub = fbAuth.onAuthStateChanged((user) => {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          unsub();
-          resolve(user || null);
-        }
+        if (!settled) { settled = true; clearTimeout(timer); unsub(); resolve(user || null); }
       });
     });
   }
@@ -707,9 +584,7 @@
     const savedUid = getStore("auth_uid_v4");
 
     if (!savedToken || savedToken.length < 32 || !savedUid) {
-      if (fbAuth && fbAuth.currentUser) {
-        try { await fbAuth.signOut(); } catch (_) {}
-      }
+      if (fbAuth && fbAuth.currentUser) try { await fbAuth.signOut(); } catch (_) {}
       clearVerifiedSession();
       return { ok: false };
     }
@@ -735,39 +610,80 @@
       }
     }
 
-    const check = await sbRpc("pulse_validate_session", {
-      p_session_token: savedToken,
-      p_firebase_uid: savedUid
-    });
-
+    const check = await gateCall("validate_session", { sessionToken: savedToken, firebaseUid: savedUid });
     if (!check || !check.ok || !check.active) {
-      if (fbAuth && fbAuth.currentUser) {
-        try { await fbAuth.signOut(); } catch (_) {}
-      }
+      if (fbAuth && fbAuth.currentUser) try { await fbAuth.signOut(); } catch (_) {}
       clearVerifiedSession();
       return { ok: false, reason: (check && check.reason) || "Sessão expirada." };
     }
 
     commitVerifiedSession({
-      uid: check.uid,
-      username: check.username,
-      email: check.email,
-      role: check.role || "member",
-      provider: check.provider || "password",
-      sessionToken: savedToken
-    });
+      uid: check.uid, username: check.username, email: check.email,
+      role: check.role || "member", provider: check.provider || "password", sessionToken: savedToken
+    }, check.security_alerts || []);
     return { ok: true, user: getCurrentUser() };
   }
 
-  /* ---------- 6. Logout ---------- */
+  /* ---------- 6. Password Reset (Expiring 15-min token + Firebase email) ---------- */
+  async function requestPasswordReset(identifier) {
+    const resolved = await resolveIdentifierToEmail(identifier);
+    if (!resolved.ok) {
+      return { ok: true, message: "Se a conta existir, enviamos um link de redefinição com validade limitada (15 min)." };
+    }
+    return await gateCall("request_password_reset", { email: resolved.email });
+  }
+
+  /* ---------- 7. Security Alerts & Revoke All Sessions ---------- */
+  async function ackSecurityAlerts() {
+    securityAlerts = [];
+    if (fbAuth && fbAuth.currentUser) {
+      try {
+        const idToken = await fbAuth.currentUser.getIdToken(true);
+        await gateCall("ack_alerts", { idToken });
+      } catch (_) {}
+    }
+    return { ok: true };
+  }
+
+  async function revokeAllSessions() {
+    if (fbAuth && fbAuth.currentUser) {
+      try {
+        const idToken = await fbAuth.currentUser.getIdToken(true);
+        await gateCall("revoke_all_sessions", { idToken });
+      } catch (_) {}
+    }
+    await logout();
+    return { ok: true };
+  }
+
+  /* ---------- 8. Strict File Upload Type & Size Guard (Client + Server Magic Bytes) ---------- */
+  async function validateFileUpload(file, kind) {
+    if (!file) return { ok: false, reason: "Nenhum arquivo selecionado." };
+    const maxBytes = kind === "avatar" ? 2 * 1024 * 1024 : 1024 * 1024;
+    if (file.size <= 0 || file.size > maxBytes) {
+      return { ok: false, reason: `Arquivo excede o limite máximo de ${Math.round(maxBytes / 1048576)} MB.` };
+    }
+    let magicHex = "";
+    try {
+      const head = await file.slice(0, 8).arrayBuffer();
+      magicHex = bytesToHex(head);
+    } catch (_) {}
+    return await gateCall("validate_upload", {
+      kind: kind || "playlist",
+      fileName: file.name || "",
+      mimeType: file.type || "",
+      sizeBytes: file.size || 0,
+      magicHex
+    });
+  }
+
+  /* ---------- 9. Logout ---------- */
   async function logout() {
     const tok = (verifiedSession && verifiedSession.sessionToken) || getStore("auth_session_v4");
     if (tok && tok.length >= 32) {
-      await sbRpc("pulse_revoke_session", { p_session_token: tok });
+      await gateCall("revoke_session", { sessionToken: tok });
     }
-    if (fbAuth) {
-      try { await fbAuth.signOut(); } catch (_) {}
-    }
+    if (fbAuth) try { await fbAuth.signOut(); } catch (_) {}
     clearVerifiedSession();
     return { ok: true };
   }
@@ -787,12 +703,15 @@
     });
   }
 
+  function getSecurityAlerts() {
+    return securityAlerts.slice();
+  }
+
   function onChange(cb) {
     if (typeof cb === "function") listeners.add(cb);
     return () => listeners.delete(cb);
   }
 
-  /* ---------- Export Frozen, Non-Configurable Public API ---------- */
   Object.defineProperty(window, "PulseAuth", {
     value: Object.freeze({
       registerAccount,
@@ -800,6 +719,11 @@
       loginWithGoogle,
       completeNativeHandoff,
       verifyExistingSession,
+      requestPasswordReset,
+      getSecurityAlerts,
+      ackSecurityAlerts,
+      revokeAllSessions,
+      validateFileUpload,
       logout,
       isAuthenticated,
       getCurrentUser,

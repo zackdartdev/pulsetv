@@ -44,10 +44,38 @@
     return window.PulseAuth ? window.PulseAuth.getCurrentUser() : null;
   }
 
-  function getSupabaseConfig() {
-    const url = ((SEED.supabase && SEED.supabase.url) || "").trim().replace(/\/+$/, "");
-    const anonKey = ((SEED.supabase && SEED.supabase.anonKey) || "").trim();
-    return { url, anonKey, enabled: Boolean(url && anonKey) };
+  function getGateUrl() {
+    return ((SEED.api && SEED.api.gateUrl) || "https://syfhhzukheucdtxukucs.supabase.co/functions/v1/pulse-auth-gate").trim();
+  }
+
+  function sanitizeUrl(url) {
+    const u = String(url || "").trim();
+    if (!u) return "";
+    if (/^https?:\/\//i.test(u)) return u;
+    if (/^data:image\/svg\+xml/i.test(u)) return u;
+    return "";
+  }
+
+  function makeFallbackPosterSvg(title, year) {
+    const safeTitle = String(title || "PulseTV").replace(/[<>&"']/g, "").slice(0, 26);
+    const safeYear = String(year || "4K").replace(/[<>&"']/g, "").slice(0, 10);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1E0B10"/><stop offset="55%" stop-color="#0C0D14"/><stop offset="100%" stop-color="#181B26"/></linearGradient></defs><rect width="300" height="450" fill="url(#g)"/><rect x="18" y="18" width="264" height="414" rx="18" fill="none" stroke="rgba(229,9,20,0.45)" stroke-width="2"/><polygon points="132,165 184,195 132,225" fill="#E50914" opacity="0.88"/><text x="150" y="290" fill="#FFFFFF" font-family="system-ui,sans-serif" font-size="18" font-weight="800" text-anchor="middle">${safeTitle}</text><text x="150" y="318" fill="#94A3B8" font-family="system-ui,sans-serif" font-size="13" font-weight="600" text-anchor="middle">PulseTV · ${safeYear}</text></svg>`;
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  }
+
+  function attachImageFallbacks(root) {
+    if (!root) return;
+    root.querySelectorAll("img[data-fb-title]").forEach((img) => {
+      if (img.dataset.fbBound) return;
+      img.dataset.fbBound = "1";
+      const onBroken = () => {
+        if (img.dataset.fbApplied) return;
+        img.dataset.fbApplied = "1";
+        img.src = makeFallbackPosterSvg(img.dataset.fbTitle, img.dataset.fbYear);
+      };
+      img.addEventListener("error", onBroken, { once: true });
+      if (img.complete && img.naturalWidth === 0) onBroken();
+    });
   }
 
   function getDeviceModelLabel() {
@@ -361,14 +389,14 @@
     }, 240);
 
     const minBoot = new Promise((r) => setTimeout(r, 950));
-    const sb = getSupabaseConfig();
+    const gateUrl = getGateUrl();
     const tasks = [
       detectDesktopBridge(),
       window.PulseAuth ? window.PulseAuth.verifyExistingSession() : Promise.resolve({ ok: false }),
       minBoot
     ];
-    if (window.ZACK_BYTEPASS && sb.enabled) {
-      tasks.push(window.ZACK_BYTEPASS.verifyWithSupabase(sb.url, sb.anonKey, getDeviceModelLabel()));
+    if (window.ZACK_BYTEPASS && typeof window.ZACK_BYTEPASS.verifyWithGate === "function") {
+      tasks.push(window.ZACK_BYTEPASS.verifyWithGate(gateUrl, getDeviceModelLabel()));
     }
 
     await Promise.allSettled(tasks);
@@ -417,7 +445,22 @@
     profOv.hidden = true;
     shell.hidden = false;
     syncProfileChrome();
+    renderSecurityAlertsBanner();
     render();
+  }
+
+  function renderSecurityAlertsBanner() {
+    const bar = document.getElementById("securityAlertBar");
+    const msg = document.getElementById("securityAlertMsg");
+    if (!bar || !msg || !window.PulseAuth) return;
+    const alerts = window.PulseAuth.getSecurityAlerts ? window.PulseAuth.getSecurityAlerts() : [];
+    if (!alerts.length) {
+      bar.hidden = true;
+      return;
+    }
+    const latest = alerts[0];
+    msg.textContent = latest.details || "Novo acesso detectado em outro dispositivo ou rede.";
+    bar.hidden = false;
   }
 
   function setAuthMode(mode) {
@@ -587,6 +630,44 @@
           }
           shakeAuthCard();
         }
+      };
+    }
+
+    const forgotBtn = document.getElementById("forgotPasswordBtn");
+    if (forgotBtn) {
+      forgotBtn.onclick = async () => {
+        if (!window.PulseAuth || !window.PulseAuth.requestPasswordReset) return;
+        const idInp = document.getElementById("loginIdentifierInput");
+        const val = (idInp && idInp.value ? idInp.value : "").trim();
+        if (!val) {
+          toast("Digite seu e-mail ou @usuário acima antes de solicitar a troca de senha.");
+          if (idInp) idInp.focus();
+          return;
+        }
+        forgotBtn.disabled = true;
+        const r = await window.PulseAuth.requestPasswordReset(val);
+        forgotBtn.disabled = false;
+        toast((r && (r.message || r.reason)) || "Link de troca de senha enviado (expira em 15 min).", 4200);
+      };
+    }
+
+    const ackAlertBtn = document.getElementById("ackSecurityAlertBtn");
+    if (ackAlertBtn) {
+      ackAlertBtn.onclick = async () => {
+        const bar = document.getElementById("securityAlertBar");
+        if (bar) bar.hidden = true;
+        if (window.PulseAuth && window.PulseAuth.ackSecurityAlerts) await window.PulseAuth.ackSecurityAlerts();
+        toast("Alerta de segurança confirmado.");
+      };
+    }
+
+    const revokeAllBtn = document.getElementById("revokeAllSessionsBtn");
+    if (revokeAllBtn) {
+      revokeAllBtn.onclick = async () => {
+        if (window.PulseAuth && window.PulseAuth.revokeAllSessions) await window.PulseAuth.revokeAllSessions();
+        state.profileChosenInSession = false;
+        enforceAuthLock();
+        toast("Todas as sessões foram revogadas. Faça login novamente.", 4000);
       };
     }
   }
@@ -816,12 +897,17 @@
     return map[g] || g;
   }
 
-  function ingestMetas(targetList, metas, type, forceSubKind) {
+  function ingestMetas(targetList, metas, type, forceSubKind, platformLabel) {
     if (!Array.isArray(metas)) return 0;
     const existing = new Set(targetList.map((i) => i.id));
     let added = 0;
     metas.forEach((m, idx) => {
       if (!m || !m.id || existing.has(m.id)) return;
+      const rawName = String(m.name || "").trim();
+      if (!rawName || /^error:/i.test(rawName)) return;
+      // Exige poster válido para não poluir busca/catálogo com títulos sem imagem
+      const validPoster = sanitizeUrl(m.poster);
+      if (!validPoster) return;
       const rawGenres = Array.isArray(m.genres) ? m.genres : (Array.isArray(m.genre) ? m.genre : []);
       const genres = rawGenres.length ? rawGenres.map(translateGenre) : (forceSubKind ? ["Animação"] : ["Drama"]);
       const isAnim = Boolean(forceSubKind) || genres.includes("Animação");
@@ -829,15 +915,15 @@
         id: m.id,
         type: type,
         subKind: forceSubKind || (isAnim ? "desenho" : undefined),
-        name: m.name || "Título",
-        ptTitle: m.name || "Título",
+        name: rawName,
+        ptTitle: rawName,
         year: String(m.releaseInfo || m.year || "").slice(0, 4),
         rating: m.imdbRating || "",
-        platform: "Cinemeta",
+        platform: platformLabel || "Cinemeta",
         kids: isAnim,
         genres: genres,
-        poster: toSmallPoster(m.poster, m.id),
-        background: m.background || ("https://images.metahub.space/background/medium/" + m.id + "/img"),
+        poster: toSmallPoster(validPoster, m.id),
+        background: sanitizeUrl(m.background) || ("https://images.metahub.space/background/medium/" + m.id + "/img"),
         cast: Array.isArray(m.cast) ? m.cast.slice(0, 4).join(", ") : "",
         desc: m.description || "",
         stream: SEED.sampleStreams[idx % SEED.sampleStreams.length]
@@ -886,16 +972,33 @@
 
   async function hydrateMassiveCatalog() {
     if (!isVerifiedAuth()) return;
+    const STREAM_CAT_BASE = "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/nfx,amp,dnp,hbm,atp,pmp/catalog";
+
+    // Wave 1: Principais catálogos (Cinemeta + Netflix + Disney+/Marvel + Max + Animes PT-BR)
     await Promise.allSettled([
-      httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
-      httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=100.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
-      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
-      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/imdbRating.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
-      httpGetJson("https://animesfhd.net/stremio/catalog/series/afhd-dublados.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime"))
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie", null, "Cinemeta")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top.json").then((d) => d && ingestMetas(state.series, d.metas, "series", null, "Cinemeta")),
+      httpGetJson(`${STREAM_CAT_BASE}/movie/nfx.json`).then((d) => d && ingestMetas(state.movies, d.metas, "movie", null, "Netflix")),
+      httpGetJson(`${STREAM_CAT_BASE}/series/nfx.json`).then((d) => d && ingestMetas(state.series, d.metas, "series", null, "Netflix")),
+      httpGetJson(`${STREAM_CAT_BASE}/series/dnp.json`).then((d) => d && ingestMetas(state.series, d.metas, "series", null, "Disney+")),
+      httpGetJson(`${STREAM_CAT_BASE}/movie/dnp.json`).then((d) => d && ingestMetas(state.movies, d.metas, "movie", null, "Disney+")),
+      httpGetJson("https://animesfhd.net/stremio/catalog/series/afhd-dublados.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime", "Animes PT-BR"))
     ]);
     notifyCatalogGrew();
 
+    // Wave 2: Catálogos completos multi-fonte (Max, Prime Video, Apple TV+, Paramount+, Lançamentos do Ano, Top IMDb & Kitsu)
     await Promise.allSettled([
+      httpGetJson(`${STREAM_CAT_BASE}/series/hbm.json`).then((d) => d && ingestMetas(state.series, d.metas, "series", null, "Max")),
+      httpGetJson(`${STREAM_CAT_BASE}/movie/hbm.json`).then((d) => d && ingestMetas(state.movies, d.metas, "movie", null, "Max")),
+      httpGetJson(`${STREAM_CAT_BASE}/series/amp.json`).then((d) => d && ingestMetas(state.series, d.metas, "series", null, "Prime Video")),
+      httpGetJson(`${STREAM_CAT_BASE}/movie/amp.json`).then((d) => d && ingestMetas(state.movies, d.metas, "movie", null, "Prime Video")),
+      httpGetJson(`${STREAM_CAT_BASE}/series/atp.json`).then((d) => d && ingestMetas(state.series, d.metas, "series", null, "Apple TV+")),
+      httpGetJson(`${STREAM_CAT_BASE}/movie/atp.json`).then((d) => d && ingestMetas(state.movies, d.metas, "movie", null, "Apple TV+")),
+      httpGetJson(`${STREAM_CAT_BASE}/series/pmp.json`).then((d) => d && ingestMetas(state.series, d.metas, "series", null, "Paramount+")),
+      httpGetJson(`${STREAM_CAT_BASE}/movie/pmp.json`).then((d) => d && ingestMetas(state.movies, d.metas, "movie", null, "Paramount+")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/year.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie", null, "Lançamentos")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/year.json").then((d) => d && ingestMetas(state.series, d.metas, "series", null, "Lançamentos")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=100.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=200.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=300.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/skip=400.json").then((d) => d && ingestMetas(state.movies, d.metas, "movie")),
@@ -905,9 +1008,11 @@
       httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/skip=100.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/skip=200.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/skip=300.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
+      httpGetJson("https://v3-cinemeta.strem.io/catalog/series/imdbRating.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/series/imdbRating/skip=100.json").then((d) => d && ingestMetas(state.series, d.metas, "series")),
-      httpGetJson("https://animesfhd.net/stremio/catalog/series/afhd-dublados/skip=100.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime")),
-      httpGetJson("https://animesfhd.net/stremio/catalog/series/afhd-dublados/skip=200.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime")),
+      httpGetJson("https://animesfhd.net/stremio/catalog/series/afhd-dublados/skip=100.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime", "Animes PT-BR")),
+      httpGetJson("https://animesfhd.net/stremio/catalog/series/afhd-dublados/skip=200.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime", "Animes PT-BR")),
+      httpGetJson("https://anime-kitsu.strem.fun/catalog/series/kitsu-anime-trending.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "anime", "Kitsu Anime")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/genre=Animation.json").then((d) => d && ingestMetas(state.animes, d.metas, "movie", "desenho")),
       httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/genre=Animation.json").then((d) => d && ingestMetas(state.animes, d.metas, "series", "desenho")),
       httpGetText("https://raw.githubusercontent.com/iptv-org/iptv/master/streams/br_pluto.m3u").then((m3u) => {
@@ -1425,9 +1530,10 @@
           ${items.slice(0, 4).map((it, idx) => {
             const prog = state.progress[it.id];
             const pct = prog && prog.dur > 0 ? Math.min(95, Math.max(12, Math.round((prog.pos / prog.dur) * 100))) : [38, 64, 24, 78][idx % 4];
+            const imgSrc = sanitizeUrl(it.background || it.poster) || makeFallbackPosterSvg(it.ptTitle || it.name, it.year);
             return `
               <button type="button" class="wide-card" data-open-id="${escapeHtml(it.id)}" data-focusable>
-                <img src="${it.background || it.poster}" alt="${escapeHtml(it.ptTitle || it.name)}" loading="lazy" decoding="async">
+                <img src="${escapeHtml(imgSrc)}" data-fb-title="${escapeHtml(it.ptTitle || it.name)}" data-fb-year="${escapeHtml(it.year || "4K")}" alt="${escapeHtml(it.ptTitle || it.name)}" loading="lazy" decoding="async">
                 <div class="wide-card-shade"></div>
                 <div class="wide-card-play">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="7 5 19 12 7 19 7 5"/></svg>
@@ -1456,9 +1562,11 @@
   }
 
   function buildCardsInnerHtml(items, showPtBadge) {
-    return items.map((it) => `
+    return items.map((it) => {
+      const pSrc = sanitizeUrl(it.poster) || makeFallbackPosterSvg(it.ptTitle || it.name, it.year);
+      return `
       <button type="button" class="poster-card" data-open-id="${escapeHtml(it.id)}" data-focusable>
-        <img src="${escapeHtml(it.poster)}" alt="" loading="lazy" decoding="async">
+        <img src="${escapeHtml(pSrc)}" data-fb-title="${escapeHtml(it.ptTitle || it.name)}" data-fb-year="${escapeHtml(it.year || "4K")}" alt="" loading="lazy" decoding="async">
         <div class="poster-shade"></div>
         ${it.quality ? `<span class="poster-top-tag">${escapeHtml(it.quality)}</span>` : ""}
         ${showPtBadge ? '<span class="poster-pt-dot">PT-BR</span>' : ""}
@@ -1467,7 +1575,8 @@
           <span class="poster-sub">${escapeHtml([it.year, it.rating ? "★ " + it.rating : ""].filter(Boolean).join(" · "))}</span>
         </div>
       </button>
-    `).join("");
+    `;
+    }).join("");
   }
 
   function computeExpandablePool() {
@@ -1550,11 +1659,36 @@
 
     const q = state.searchQuery.trim().toLowerCase();
     if (q) {
-      const matches = filterByProfileAndGenre(allItems(), false).filter((it) =>
-        (it.name || "").toLowerCase().includes(q) ||
-        (it.ptTitle || "").toLowerCase().includes(q) ||
-        (it.cast || "").toLowerCase().includes(q)
-      );
+      const qNorm = q.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const aliasEn = SEARCH_PT_ALIASES[qNorm] || "";
+      const terms = [qNorm, aliasEn.toLowerCase()].filter(Boolean);
+      const curatedIds = new Set([...SEED.movies, ...SEED.series, ...SEED.animes].map((x) => x.id));
+
+      const scored = filterByProfileAndGenre(allItems(), false)
+        .map((it) => {
+          const n1 = (it.ptTitle || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          const n2 = (it.name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          const cast = (it.cast || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          let score = 0;
+          for (const t of terms) {
+            if (n1 === t || n2 === t) score = Math.max(score, 1200);
+            else if (n1.startsWith(t) || n2.startsWith(t) || n1.startsWith("os " + t) || n2.startsWith("the " + t)) score = Math.max(score, 900);
+            else if (n1.includes(t) || n2.includes(t)) score = Math.max(score, 520);
+            else if (cast.includes(t)) score = Math.max(score, 260);
+          }
+          if (!score) return null;
+          if (!sanitizeUrl(it.poster)) return null;
+          if (curatedIds.has(it.id)) score += 320;
+          if (it.rating && Number(it.rating) >= 6.5) score += 140;
+          // Penaliza títulos curtos/obscuros sem nota quando busca é mais específica
+          if (!it.rating && !curatedIds.has(it.id) && Math.min(n1.length, n2.length) < qNorm.length) score -= 280;
+          return { it, score };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.it);
+
+      const matches = scored;
       main.innerHTML = `
         <section class="sec-block">
           <div class="sec-head">
@@ -1760,6 +1894,7 @@
   }
 
   function bindDynamicCards(container) {
+    attachImageFallbacks(container);
     container.querySelectorAll("[data-open-id]").forEach((el) => {
       el.onclick = () => openDetail(el.dataset.openId);
     });
@@ -1943,7 +2078,7 @@
 
     body.innerHTML = `
       <div class="detail-hero-grid">
-        <img class="detail-poster" src="${escapeHtml(item.poster)}" alt="${escapeHtml(item.ptTitle || item.name)}">
+        <img class="detail-poster" src="${escapeHtml(sanitizeUrl(item.poster) || makeFallbackPosterSvg(item.ptTitle || item.name, item.year))}" data-fb-title="${escapeHtml(item.ptTitle || item.name)}" data-fb-year="${escapeHtml(item.year || "4K")}" alt="${escapeHtml(item.ptTitle || item.name)}">
         <div>
           <div class="hero-badges">
             <span class="badge-red">${escapeHtml(item.platform || "PulseTV")}</span>
@@ -2011,6 +2146,7 @@
       ` : ""}
     `;
 
+    attachImageFallbacks(body);
     const retry = document.getElementById("retryDetailBtn");
     if (retry) retry.onclick = () => loadDetailMetadata(item);
     body.querySelectorAll(".ep-thumb-box img").forEach((img) => {
@@ -2203,8 +2339,40 @@
   document.getElementById("drawerLogoutBtn").onclick = performLogout;
   document.getElementById("profileLogoutBtn").onclick = performLogout;
 
-  /* ---------- Busca Animada ---------- */
+  /* ---------- Busca Animada com Ranking de Relevância, Aliases PT-BR & Anti-Race ---------- */
+  const SEARCH_PT_ALIASES = {
+    "simpsons": "The Simpsons",
+    "os simpsons": "The Simpsons",
+    "justiceiro": "The Punisher",
+    "o justiceiro": "The Punisher",
+    "demolidor": "Daredevil",
+    "vingadores": "Avengers",
+    "homem-aranha": "Spider-Man",
+    "homem aranha": "Spider-Man",
+    "homem de ferro": "Iron Man",
+    "capitao america": "Captain America",
+    "cavaleiro da lua": "Moon Knight",
+    "gaviao arqueiro": "Hawkeye",
+    "senhor dos aneis": "Lord of the Rings",
+    "velozes": "Fast",
+    "coringa": "Joker",
+    "poderoso chefao": "Godfather",
+    "guerra nas estrelas": "Star Wars",
+    "divertida mente": "Inside Out",
+    "pinguim": "Penguin",
+    "wandinha": "Wednesday",
+    "round 6": "Squid Game",
+    "ruptura": "Severance",
+    "uma familia da pesada": "Family Guy",
+    "invencivel": "Invincible",
+    "sobrenatural": "Supernatural",
+    "origem": "From",
+    "casa do dragao": "House of the Dragon",
+    "a casa do dragao": "House of the Dragon"
+  };
+
   let searchTimer = null;
+  let searchSeq = 0;
   const searchInput = document.getElementById("searchInput");
   const searchClearBtn = document.getElementById("searchClearBtn");
   const searchPulseLoader = document.getElementById("searchPulseLoader");
@@ -2215,19 +2383,27 @@
     searchClearBtn.hidden = !q;
     if (state.currentDetail) closeDetail();
     clearTimeout(searchTimer);
-    if (q.length >= 2) {
+    const mySeq = ++searchSeq;
+    if (q.length >= 3) {
       state.isSearchingRemote = true;
       searchPulseLoader.hidden = false;
       render();
       searchTimer = setTimeout(async () => {
+        const qNorm = q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const remoteQ = SEARCH_PT_ALIASES[qNorm] || q;
         await Promise.allSettled([
-          httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/search=" + encodeURIComponent(q) + ".json", 3500).then((r) => r && ingestMetas(state.movies, r.metas, "movie")),
-          httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/search=" + encodeURIComponent(q) + ".json", 3500).then((r) => r && ingestMetas(state.series, r.metas, "series"))
+          httpGetJson("https://v3-cinemeta.strem.io/catalog/movie/top/search=" + encodeURIComponent(remoteQ) + ".json", 3500).then((r) => {
+            if (mySeq === searchSeq && r) ingestMetas(state.movies, r.metas, "movie");
+          }),
+          httpGetJson("https://v3-cinemeta.strem.io/catalog/series/top/search=" + encodeURIComponent(remoteQ) + ".json", 3500).then((r) => {
+            if (mySeq === searchSeq && r) ingestMetas(state.series, r.metas, "series");
+          })
         ]);
+        if (mySeq !== searchSeq) return;
         state.isSearchingRemote = false;
         searchPulseLoader.hidden = true;
         render();
-      }, 320);
+      }, 420);
     } else {
       state.isSearchingRemote = false;
       searchPulseLoader.hidden = true;
@@ -2286,11 +2462,20 @@
         <strong style="font-size:0.86rem;color:var(--text-primary)">Auditoria de Segurança da Conta</strong>
         <div>Usuário: <strong style="color:var(--text-primary)">@${escapeHtml(user ? user.username : "—")}</strong></div>
         <div>E-mail: <strong style="color:var(--text-primary)">${escapeHtml(user ? user.email : "—")}</strong></div>
-        <div>Autenticação: <strong style="color:#6EE7B7">${escapeHtml(user && user.provider === "google" ? "Google OAuth + Firebase" : "Firebase Auth + PBKDF2/Bcrypt")}</strong></div>
+        <div>Autenticação: <strong style="color:#6EE7B7">${escapeHtml(user && user.provider === "google" ? "Google OAuth + Firebase + Cookie HttpOnly" : "Firebase Auth + PBKDF2/Bcrypt + Edge Zero-Trust")}</strong></div>
         <div>Motor de Reprodução: <strong style="color:var(--text-primary)">${escapeHtml(motor)}</strong></div>
-        <div style="font-family:monospace;font-size:0.7rem;color:#FF4D5A">Zack Bytepass™ ZBP-400 · Sessão Fail-Closed</div>
+        <div style="font-family:monospace;font-size:0.7rem;color:#FF4D5A">Zack Bytepass™ ZBP-410 · Zero API Key no Navegador</div>
+        <button type="button" id="drawerRevokeAllBtn" class="btn-crimson-sm" style="margin-top:4px" data-focusable>Encerrar todas as sessões</button>
       </div>
     `;
+    const rBtn = document.getElementById("drawerRevokeAllBtn");
+    if (rBtn) rBtn.onclick = async () => {
+      if (window.PulseAuth && window.PulseAuth.revokeAllSessions) await window.PulseAuth.revokeAllSessions();
+      state.profileChosenInSession = false;
+      closeDrawer();
+      enforceAuthLock();
+      toast("Todas as sessões foram revogadas com segurança.");
+    };
   };
 
   document.getElementById("addSourceBtn").onclick = () => {

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>PulseTV · Login Seguro com Google</title>
   <style>
     :root { color-scheme: dark; }
@@ -67,10 +68,11 @@
     provider.setCustomParameters({ prompt: "select_account" });
 
     async function authGate(action, idToken, extra) {
-      const cfg = window.PULSE_SEED.supabase;
-      const res = await fetch(`${cfg.url}/functions/v1/pulse-auth-gate`, {
+      const gateUrl = window.PULSE_SEED.api.gateUrl;
+      const res = await fetch(gateUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "apikey": cfg.anonKey },
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Pulse-CSRF": "pulsetv-v4-csrf" },
         body: JSON.stringify(Object.assign({ action, idToken, deviceModel: "Android APK (Google)" }, extra || {}))
       });
       return await res.json();
@@ -83,10 +85,7 @@
       if (!sync || !sync.ok || !sync.session_token) {
         throw new Error((sync && sync.reason) || "Conta não autorizada.");
       }
-      const ho = await authGate("create_handoff", idToken, {
-        nonce: nonce,
-        sessionToken: sync.session_token
-      });
+      const ho = await authGate("create_handoff", idToken, { nonce, sessionToken: sync.session_token });
       if (!ho || !ho.ok || !ho.code) {
         throw new Error((ho && ho.reason) || "Falha ao gerar retorno seguro.");
       }
@@ -113,7 +112,7 @@
         if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
           await signInWithRedirect(auth, provider);
         } else {
-          showErr((err && err.message) || "Erro no login com Google.");
+          showErr("Erro ao autenticar com o Google.");
         }
       }
     };
