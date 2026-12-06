@@ -1,7 +1,7 @@
 # PulseTV — Official Releases
 
-> **© 2026 Zack Studios — Todos os direitos reservados.**
-> O código-fonte do **PulseTV** é fechado e de propriedade única e exclusiva da **Zack Studios**, protegido pela assinatura criptográfica **Zack Bytepass™**.
+> **© 2026 Zack Lab — Todos os direitos reservados.**
+> O código-fonte do **PulseTV** é fechado e de propriedade única e exclusiva da **Zack Lab**, protegido pela assinatura criptográfica **Zack Bytepass™**.
 > Este repositório público destina-se **exclusivamente à distribuição oficial dos binários (Releases)**.
 
 ---
@@ -30,4 +30,4 @@ Baixe os instaladores verificados diretamente na página de [Releases Oficiais](
 
 ## Aviso Legal
 
-Veja [LICENSE-PROPRIETARY.txt](./LICENSE-PROPRIETARY.txt). É estritamente proibida a cópia, clonagem, engenharia reversa, modificação ou redistribuição sem autorização expressa da **Zack Studios**.
+Veja [LICENSE-PROPRIETARY.txt](./LICENSE-PROPRIETARY.txt). É estritamente proibida a cópia, clonagem, engenharia reversa, modificação ou redistribuição sem autorização expressa da **Zack Lab**.
